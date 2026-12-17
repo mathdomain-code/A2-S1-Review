@@ -123,6 +123,22 @@ details{background:#f3f8fa;border-radius:8px;padding:6px 10px;margin-top:6px}det
 .seg:disabled,.seg2:disabled,.mini:disabled{opacity:.5;cursor:not-allowed}
 .lt{font-weight:600;margin-left:6px;color:var(--navy)}
 .addpt{display:flex;gap:6px;align-items:center;margin-left:8px;color:var(--muted)}.addpt input{font:inherit;font-size:.88rem;padding:3px 8px;border:1px solid #9aa6b2;border-radius:8px;width:90px}
+.tpicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 10px}
+.tpick{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;text-align:left;color:var(--ink)}
+.tpick b{display:block;color:var(--navy);font-size:1.02rem}.tpick span{display:block;font-size:.82rem;color:var(--muted)}.tpick .tlast{color:var(--teal);font-weight:600;margin-top:4px}
+.tpick.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
+.thead{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.tpart{margin:18px 0 6px;padding:6px 10px;background:var(--teal-l);border-radius:8px;color:var(--navy)}
+.tq{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:#fff}
+.tq.tok{border-color:var(--good);background:#f7fcf9}.tq.tno{border-color:var(--bad);background:#fffafa}
+.tqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tnum{font-weight:800;color:var(--navy);font-size:1.05rem}
+.tres{font-weight:800}.tok .tres{color:var(--good)}.tno .tres{color:var(--bad)}
+.tq .part{border-top:none;margin-top:6px;padding-top:4px}
+.tsol{margin-top:8px}.tsol .sol{margin-top:6px}
+.tscore{border:2px solid var(--navy);border-radius:12px;padding:12px 16px;margin:10px 0;background:#f8fafc}.tscore .big{font-size:1.35rem;font-weight:800;color:var(--navy)}
+.tscore h3{margin:12px 0 0;font-size:1rem;color:var(--navy)}
+.ttopics{margin:6px 0;width:100%;max-width:560px}.ttopics tr.good td{background:var(--good-l)}.ttopics tr.bad td{background:var(--bad-l)}
+.tfoot{margin:16px 0 4px}
 .foot{color:var(--muted);font-size:.82rem;margin:18px 0 6px;text-align:center}
 .foot a{color:var(--teal)}
 @media (max-width:760px){.dlay{grid-template-columns:1fr}.dlay .dside{position:static}.dlay .dzf{height:460px}}
@@ -174,6 +190,13 @@ details{background:#f3f8fa;border-radius:8px;padding:6px 10px;margin-top:6px}det
     <p><a class="btn" href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos in a new tab ↗</a></p>
     <div class="actions" id="dtypes" style="margin:0 0 6px"></div>
     <div class="card" id="desCard"></div>
+  </section>
+
+  <section class="panel hidden" id="p-test" role="tabpanel" aria-labelledby="tab-test">
+    <h2>Practice tests</h2>
+    <p class="sub">Take a full practice exam or a chapter test, then score it to see what to study. Each time you start one, it has new numbers.</p>
+    <div class="tpicks" id="testPick"></div>
+    <div id="testBody"></div>
   </section>
 
   <p class="foot">Made for the Algebra 2 Semester 1 exam review (Ch. 1, 2, 3 and 5.0–5.6; no imaginary numbers or completing the square). Videos by <a href="https://mathispower4u.com" target="_blank" rel="noopener">Mathispower4u</a>. Calculator by <a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Desmos</a>. Your ratings and progress are saved only in this browser.</p>
@@ -617,13 +640,13 @@ const strictOp = op => op === '<' || op === '>';
 /* ---------- interactive grid ---------- */
 function Grid(host, spec, onChange) {
   const win = spec.win || W10, P = plane(win);
-  const ineq = spec.kind === 'ineq';
+  const sysm = spec.kind === 'sys', ineq = spec.kind === 'ineq' || sysm;
   const nL = ineq ? spec.ineqs.length : 0;
   const st = { pts: [], lines: Array.from({ length: nL }, () => ({ pts: [], dash: false })), shade: null, target: 0, done: false, answer: null };
   const colors = ['l0', 'l1'];
   host.innerHTML = `
-    ${ineq ? `<div class="gctl" role="group" aria-label="What to place">${st.lines.map((_, i) => `<button type="button" class="seg" data-t="${i}">Boundary ${nL > 1 ? i + 1 : 'line'}</button>`).join('')}<button type="button" class="seg" data-t="s">Shading point</button></div>
-    <div class="gctl small">${st.lines.map((_, i) => `<span class="lt">${nL > 1 ? 'Line ' + (i + 1) : 'Line'}:</span><button type="button" class="seg2" data-d="${i}:0">Solid ——</button><button type="button" class="seg2" data-d="${i}:1">Dashed - - -</button>`).join(' ')}</div>` : ''}
+    ${ineq ? `<div class="gctl" role="group" aria-label="What to place">${st.lines.map((_, i) => `<button type="button" class="seg" data-t="${i}">${sysm ? 'Line ' + (i + 1) : 'Boundary ' + (nL > 1 ? i + 1 : 'line')}</button>`).join('')}${sysm ? '' : '<button type="button" class="seg" data-t="s">Shading point</button>'}</div>
+    ${sysm ? '' : `<div class="gctl small">${st.lines.map((_, i) => `<span class="lt">${nL > 1 ? 'Line ' + (i + 1) : 'Line'}:</span><button type="button" class="seg2" data-d="${i}:0">Solid ——</button><button type="button" class="seg2" data-d="${i}:1">Dashed - - -</button>`).join(' ')}</div>`}` : ''}
     <div class="gbox"><div class="gsvg"></div></div>
     <div class="gctl small"><button type="button" class="mini" data-a="undo">Undo</button><button type="button" class="mini" data-a="clear">Clear</button>
       <label class="addpt">Add a point: <input type="text" placeholder="(2, -3)" aria-label="Type a point to add" size="8"></label><button type="button" class="mini" data-a="add">Add</button></div>
@@ -632,6 +655,7 @@ function Grid(host, spec, onChange) {
   function setNote() {
     if (st.done) { note.textContent = ''; return; }
     if (!ineq) note.textContent = `Click the grid to plot points (click a point again to remove it). Points plotted: ${st.pts.length}.`;
+    else if (sysm) note.textContent = `Click two points on line ${st.target + 1} (use the buttons above to switch lines).`;
     else note.textContent = st.target === 's' ? 'Click any point inside the region that should be shaded.' : `Click two points on ${nL > 1 ? 'boundary line ' + (st.target + 1) : 'the boundary line'}. Then choose solid or dashed.`;
   }
   function render() {
@@ -667,7 +691,7 @@ function Grid(host, spec, onChange) {
     hist.push(JSON.stringify(st));
     if (!ineq) { const i = st.pts.findIndex(q => q[0] === x && q[1] === y); if (i >= 0) st.pts.splice(i, 1); else st.pts.push([x, y]); }
     else if (st.target === 's') st.shade = [x, y];
-    else { const L = st.lines[st.target]; const i = L.pts.findIndex(q => q[0] === x && q[1] === y); if (i >= 0) L.pts.splice(i, 1); else { L.pts.push([x, y]); if (L.pts.length > 2) L.pts.shift(); } if (L.pts.length === 2 && st.target < nL - 1 && st.lines[st.target + 1].pts.length < 2) st.target++; else if (L.pts.length === 2 && st.lines.every(l => l.pts.length === 2) && !st.shade) st.target = 's'; }
+    else { const L = st.lines[st.target]; const i = L.pts.findIndex(q => q[0] === x && q[1] === y); if (i >= 0) L.pts.splice(i, 1); else { L.pts.push([x, y]); if (L.pts.length > 2) L.pts.shift(); } if (L.pts.length === 2 && st.target < nL - 1 && st.lines[st.target + 1].pts.length < 2) st.target++; else if (!sysm && L.pts.length === 2 && st.lines.every(l => l.pts.length === 2) && !st.shade) st.target = 's'; }
     render();
   }
   host.addEventListener('click', ev => {
@@ -691,6 +715,14 @@ function Grid(host, spec, onChange) {
 }
 /* returns {ok, msg} */
 function checkGraph(spec, st) {
+  if (spec.kind === 'sys') {
+    const L = st.lines; if (L.some(l => l.pts.length < 2)) return { incomplete: 'Place two points on each line.' };
+    const on = (I, p) => Math.abs(I.a * p[0] + I.b * p[1] - I.c) < 1e-9;
+    const ok = [[0, 1], [1, 0]].some(pm => pm.every((j, i) => L[i].pts.every(p => on(spec.ineqs[j], p))));
+    if (ok) return { ok: true };
+    const one = L.some(l => spec.ineqs.some(I => l.pts.every(p => on(I, p))));
+    return { ok: false, msg: one ? 'One line is right, but the other line is not in the right place.' : 'Neither line is in the right place. Find two points that make each equation true.' };
+  }
   if (spec.kind === 'ineq') {
     const L = st.lines; if (L.some(l => l.pts.length < 2)) return { incomplete: `Place two points on ${L.length > 1 ? 'each boundary line' : 'the boundary line'}.` };
     if (!st.shade) return { incomplete: 'Choose “Shading point,” then click a point in the region to shade.' };
@@ -794,6 +826,12 @@ const SKILLS = [
     hint: 'Graph the boundary line (dashed for < or >, solid for ≤ or ≥), then test a point like (0, 0) to decide which side to shade.',
     vids: [['Ex 1: Graphing Linear Inequalities (Slope-Intercept Form)', 'https://www.youtube.com/watch?v=Hzxc4HASygU'], ['Ex 2: Graphing Linear Inequalities (Standard Form)', 'https://www.youtube.com/watch?v=2VgFg2ztspI'], ['Graphing Linear Inequalities in Two Variables', Y('dssPwWEtjv4')]] },
   // ---------- Chapter 3 ----------
+  { id: 'c3e', ch: '3', sec: '3-1', short: 'Solve a system by graphing', text: 'I can solve a system of two equations by graphing both lines.',
+    hint: 'Graph each line using two points (intercepts or slope and y-intercept); the solution is the point where the lines cross.',
+    vids: [['Ex 1: Solve a System of Equations by Graphing', 'https://www.youtube.com/watch?v=uNuIxrHZTQs'], ['Ex 2: Solve a System of Equations by Graphing', 'https://www.youtube.com/watch?v=Lv832rXAQ5k'], ['Solving Systems of Equations by Graphing', 'https://www.youtube.com/watch?v=cauaqqwAWCE']] },
+  { id: 'c3f', ch: '3', sec: '3-1', short: 'Classify a system (CI, CD, I)', text: 'I can classify a system as consistent and independent, consistent and dependent, or inconsistent.',
+    hint: 'Compare slopes and y-intercepts: different slopes → one solution (CI); same slope and same intercept → same line (CD); same slope, different intercept → parallel, no solution (I).',
+    vids: [['Determine the Number of Solutions to a System of Linear Equations From a Graph', Y('ZolxtOjcEQY')], ['Solve a System by Graphing (Infinite Solutions, No Solution)', Y('2gLoRC2t-mc')], ['Ex: System of Equations Using Elimination (Infinite Solutions)', 'https://www.youtube.com/watch?v=NRxh9Q16Ulk']] },
   { id: 'c3a', ch: '3', sec: '3-1', short: 'Solve a system (2 variables)', text: 'I can solve a system of two equations by substitution or elimination.',
     hint: 'If one equation is already solved for a variable, substitute; otherwise multiply so one variable has opposite coefficients and add (eliminate).',
     vids: [['Ex 1: Solve a System of Equations Using Substitution', 'https://www.youtube.com/watch?v=oUC931TcBuw'], ['Ex 1: Solve a System Using the Elimination Method', 'https://www.youtube.com/watch?v=M4IEmwcqR3c'], ['Ex 2: Solve a System Using the Elimination Method', 'https://www.youtube.com/watch?v=_liDhKops2w']] },
@@ -870,7 +908,7 @@ const sg = x => x < 0 ? ` ${MI} ${n(-x)}` : ` + ${n(x)}`;           // " + 5" / 
 const inner = (c, v, k) => poly([[c, v], [k, '']]);                 // "3x − 5"
 const frac = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 const sym = op => ({ '<': '&lt;', '<=': '≤', '>': '&gt;', '>=': '≥' })[op];
-const symT = op => ({ '<': '<', '<=': '≤', '>': '>', '>=': '≥' })[op];
+const symT = op => ({ '<': '&lt;', '<=': '≤', '>': '&gt;', '>=': '≥' })[op];
 const flipOp = op => ({ '<': '>', '<=': '>=', '>': '<', '>=': '<=' })[op];
 const sys = rows => `<table class="sys"><tr><td class="brace" rowspan="${rows.length}">{</td><td>${rows[0]}</td></tr>${rows.slice(1).map(r => `<tr><td>${r}</td></tr>`).join('')}</table>`;
 function lcm(a, b) { return a / gcd(a, b) * b; }
@@ -999,8 +1037,9 @@ G.c1h = () => {
   const andS = (o) => `${n(lo)} ${symT(o)} x ${symT(o)} ${n(hi)}`;
   const orS = (o1, o2) => `x ${symT(o1)} ${n(lo)} or x ${symT(o2)} ${n(hi)}`;
   const right = less ? andS(op) : orS(flipOp(op), op);
-  const wrong = less ? [orS(flipOp(op), op), `${n(-c - r)} ${symT(op)} x ${symT(op)} ${n(-c + r)}`, `${n(c - k)} ${symT(op)} x ${symT(op)} ${n(c + k)}`, `${n(lo - 1)} ${symT(op)} x ${symT(op)} ${n(hi + 1)}`]
-    : [andS(flipOp(op)), orS(flipOp(op), op).replace(n(lo), n(-c - r)).replace(n(hi), n(-c + r)), `x ${symT(flipOp(op))} ${n(c - k)} or x ${symT(op)} ${n(c + k)}`, orS(op, flipOp(op))];
+  const alt = [[-c - r, -c + r], [c - k, c + k], [lo - 1, hi + 1], [lo + 1, hi - 1]].filter(([u, v]) => u < v && !(u === lo && v === hi));
+  const andAt = ([u, v], o) => `${n(u)} ${symT(o)} x ${symT(o)} ${n(v)}`, orAt = ([u, v], o1, o2) => `x ${symT(o1)} ${n(u)} or x ${symT(o2)} ${n(v)}`;
+  const wrong = less ? [orS(flipOp(op), op), ...alt.map(pq => andAt(pq, op))] : [andS(flipOp(op)), ...alt.map(pq => orAt(pq, flipOp(op), op))];
   const inside = inner(p, 'x', q);
   return { stem: `Solve: |${inside}| ${sym(op)} ${k}`, parts: [MC('', right, wrong)],
     sol: less ? `<p>“Less than” → a sandwich (and): ${n(-k)} ${sym(op)} ${inside} ${sym(op)} ${k}</p><p>${q ? (q > 0 ? 'Subtract ' + q : 'Add ' + n(-q)) + ': ' + n(-k - q) + ' ' + sym(op) + ' ' + (p > 1 ? p : '') + 'x ' + sym(op) + ' ' + n(k - q) : ''}</p>${p > 1 ? `<p>Divide by ${p}: ${n(lo)} ${sym(op)} x ${sym(op)} ${n(hi)}</p>` : ''}<p><b>${right}</b></p>`
@@ -1165,6 +1204,7 @@ function solve3(M, v) { // Cramer's rule
   const D = d(M); return [0, 1, 2].map(j => d(M.map((r, i) => r.map((x, k) => k === j ? v[i] : x))) / D);
 }
 function quadReg(xs, ys) { const S = k => xs.reduce((a, x) => a + x ** k, 0), T = k => xs.reduce((a, x, i) => a + x ** k * ys[i], 0); return solve3([[S(4), S(3), S(2)], [S(3), S(2), S(1)], [S(2), S(1), xs.length]], [T(2), T(1), T(0)]); }
+const nearTie = (v, d) => Math.abs(v * 10 ** d - Math.floor(v * 10 ** d) - 0.5) < 0.03;
 const unitName = d => d === 0 ? 'whole number' : d === 1 ? 'tenth' : d === 2 ? 'hundredth' : 'thousandth';
 const tolFor = d => 0.6 * 10 ** -d;
 const fx = (x, d) => x.toFixed(d).replace('-', MI);
@@ -1186,6 +1226,7 @@ G.c2h = () => {
   const xv0 = last + R.int(6, 12), raw = m * xv0 + b, mag = 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(raw))) - 1); const V = C.dp === 2 ? Math.round(raw * 2) / 2 : Math.round(raw / mag) * mag;
   const xv = (V - b) / m; if (Math.abs(xv - Math.floor(xv) - 0.5) < 0.12) throw 0;
   const yearV = C.base + Math.round(xv);
+  if (nearTie(m, C.rdp) || nearTie(pred, C.pdp) || nearTie(b, C.pdp) || xv < last) throw 0;
   const parts = [
     NUM(`a) At what rate is ${C.what} changing each year? Round to the nearest ${unitName(C.rdp)}.`, rnd(m, C.rdp), { tol: tolFor(C.rdp), show: `${fx(m, C.rdp)} ${C.units} per year` }),
     NUM(`b) Use your model to estimate ${C.what} in ${C.base + xp}. Round to the nearest ${unitName(C.pdp)}.`, rnd(pred, C.pdp), { tol: tolFor(C.pdp), show: `${C.pre}${fx(pred, C.pdp)}` }),
@@ -1209,6 +1250,7 @@ G.c5o = () => {
     const [a, b, c] = quadReg(xs, ys); const tv = -b / (2 * a), top = c - b * b / (4 * a);
     const tg = (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a); const tq = rnd(R.pick([1.1, 1.3, 1.7, 1.9]) * step * 3, 2);
     const hq = a * tq * tq + b * tq + c;
+    if (nearTie(hq, 1) || nearTie(top, 1) || nearTie(tg, 1)) throw 0;
     return { stem: `A ball is thrown upward. The table shows its height (in feet) t seconds after it is thrown. Use Desmos to find a quadratic model for the data.${dataTable('Time (s) (x)', 'Height (ft) (y)', xs, ys, 1)}`,
       parts: [NUM(`a) According to your model, what is the height of the ball at ${tq} seconds? Round to the nearest tenth of a foot.`, rnd(hq, 1), { tol: tolFor(1), show: fx(hq, 1) + ' ft' }),
         NUM('b) What is the maximum height of the ball? Round to the nearest tenth of a foot.', rnd(top, 1), { tol: tolFor(1), show: fx(top, 1) + ' ft' }),
@@ -1224,6 +1266,7 @@ G.c5o = () => {
   const V = Math.round((top * R.pick([0.35, 0.4, 0.45, 0.5])) / 5) * 5;
   const xr = (-b - Math.sqrt(b * b - 4 * a * (c - V))) / (2 * a); if (!isFinite(xr) || Math.abs(xr - Math.floor(xr) - 0.5) < 0.12) throw 0;
   const yr = C.base + Math.round(xr);
+  if (nearTie(val, 0) || nearTie(top, 0) || val <= 0) throw 0;
   return { stem: `The table shows ${C.what}, where x is the number of years since ${C.base}. Use Desmos to find a quadratic model for the data.${dataTable(`Years since ${C.base} (x)`, C.ylab + ' (y)', xs, ys, 0)}`,
     parts: [NUM(`a) According to your model, what would ${C.what.split(' (')[0]} have been in ${C.base + xq}? Round to the nearest whole number.`, Math.round(val), { tol: 0.6, show: `${Math.round(val)} ${C.unit}` }),
       NUM('b) According to your model, what is the maximum? Round to the nearest whole number.', Math.round(top), { tol: 0.6, show: `${Math.round(top)} ${C.unit}` }),
@@ -1237,6 +1280,7 @@ G.c5n = () => {
   if (Math.abs(a) < 0.3) throw 0; const D = b * b - 4 * a * c; if (D <= 1) throw 0;
   const z = [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((p, q) => p - q), xv = -b / (2 * a), yv = c - b * b / (4 * a);
   if (Math.abs(z[0]) > 15 || Math.abs(z[1]) > 15) throw 0;
+  if ([...z, yv].some(v => Math.abs(v * 1000 - Math.floor(v * 1000) - 0.5) < 0.02)) throw 0;
   const f = `${n(a)}x² ${b < 0 ? MI : '+'} ${n(Math.abs(b))}x ${c < 0 ? MI : '+'} ${n(Math.abs(c))}`;
   return { stem: `Use Desmos for the quadratic f(x) = ${f}.`,
     parts: [NUM('a) Find the zero(s). Round to three decimal places.', z.map(v => rnd(v, 3)), { tol: 0.0011, show: z.map(v => fx(v, 3)).join(', ') }),
@@ -1405,7 +1449,7 @@ G.c5c = () => {
 };
 G.c5d = () => {
   const v = R.int(0, 3);
-  if (v === 2) { const k = R.int(1, 4), m = R.int(1, 10); return { stem: `Factor completely. If not possible, write prime: ${poly([[k * k, 'x²'], [m * m, '']])}`, parts: [FX('prime', 'prime')], sol: `<p>This is a <b>sum</b> of two squares, not a difference. A sum of squares does not factor over the real numbers, so it is <b>prime</b>.</p>` }; }
+  if (v === 2) { const k = R.int(1, 4), m = R.int(1, 10); if (gcd(k, m) !== 1) throw 0; return { stem: `Factor completely. If not possible, write prime: ${poly([[k * k, 'x²'], [m * m, '']])}`, parts: [FX('prime', 'prime')], sol: `<p>This is a <b>sum</b> of two squares, not a difference. A sum of squares does not factor over the real numbers, so it is <b>prime</b>.</p>` }; }
   if (v === 1) { const g = R.int(2, 5), m = R.int(2, 9); const show = `${g}(x − ${m})(x + ${m})`; return { stem: `Factor completely. If not possible, write prime: ${poly([[g, 'x²'], [-g * m * m, '']])}`, parts: [FX(`${g}*(x-${m})*(x+${m})`, show)], sol: `<p>GCF first: ${g}(x² − ${m * m})</p><p>x² − ${m * m} is a difference of squares: x² − ${m}².</p><p><b>${show}</b></p>` }; }
   const k = R.int(1, 4), m = R.int(1, 12); if (gcd(k, m) !== 1) throw 0; const two = v === 3;
   const t = two ? 'y' : ''; const show = `(${k > 1 ? k : ''}x − ${m}${t})(${k > 1 ? k : ''}x + ${m}${t})`;
@@ -1519,11 +1563,43 @@ G.c5m = () => {
     sol: `<p>a = ${n(a)}, b = ${n(b)}, c = ${n(c)}</p><p>D = ${par(b)}² − 4${par(a)}${par(c)} = ${n(b * b)} ${4 * a * c < 0 ? '+ ' + n(-4 * a * c) : '− ' + n(4 * a * c)} = <b>${n(D)}</b></p><p>${D < 0 ? 'D is negative → <b>two non-real roots</b>.' : D === 0 ? 'D = 0 → <b>one real, rational root</b>.' : isSq(D) ? `D is positive and a perfect square (${Math.sqrt(D)}²) → <b>two real, rational roots</b>.` : 'D is positive but not a perfect square → <b>two real, irrational roots</b>.'}</p>` };
 };
 
+/* ---------------- 3-1 solve by graphing, classify systems ---------------- */
+function lineThroughPt(X, Y) { // random line through (X, Y) with friendly slope; returns {a,b,c,html,m}
+  const [p, q] = R.pick([[-3, 1], [-2, 1], [-1, 1], [-1, 2], [1, 2], [1, 1], [2, 1], [3, 1], [-2, 3], [2, 3]]);
+  if ((X * p) % q !== 0) throw 0;
+  const b = Y - X * p / q; if (Math.abs(b) > 8) throw 0;
+  let A = -p, B = q, C = q * b; if (A < 0 || (A === 0 && B < 0)) { A = -A; B = -B; C = -C; }
+  const html = R.chance(0.5) ? `y = ${slopeInt(p, q, b)}` : `${poly([[A, 'x'], [B, 'y']])} = ${n(C)}`;
+  return { a: A, b: B, c: C, html, m: p / q, p, q, b0: b };
+}
+G.c3e = () => {
+  const X = R.int(-5, 5), Y = R.int(-5, 5), L1 = lineThroughPt(X, Y), L2 = lineThroughPt(X, Y); if (L1.m === L2.m) throw 0;
+  const two = L => { const out = []; for (let x = -10; x <= 10 && out.length < 2; x++) { const y = (L.c - L.a * x) / L.b; if (Number.isInteger(y) && Math.abs(y) <= 10 && x !== X) out.push([x, y]); } return out; };
+  const ans = [{ line: [L1.a, L1.b, L1.c], cls: 'ans' }, { line: [L2.a, L2.b, L2.c], cls: 'ans2' }, { pts: [[X, Y]], cls: 'adot', r: 6 }];
+  const ptsTxt = L => `${pt(X, Y)} and ${two(L).slice(0, 1).map(p => pt(...p)).join('')}`;
+  return { stem: `Solve the system of equations by graphing.${sys([L1.html, L2.html])}`,
+    parts: [GRAPH('a) Graph both lines (two points on each).', { kind: 'sys', ineqs: [L1, L2] }, { answerItems: ans }), TUP('b) Solution (x, y):', [X, Y], ['x', 'y'])],
+    sol: `<p>Find two points on each line (intercepts or slope-intercept form work well).</p><p>Line 1: ${L1.html} passes through ${ptsTxt(L1)}.</p><p>Line 2: ${L2.html} passes through ${ptsTxt(L2)}.</p><p>The lines cross at <b>${pt(X, Y)}</b>. Check it in both equations.</p>${svgPlane(W10, ans, { small: true })}` };
+};
+G.c3f = () => {
+  const kind = R.pick(['ci', 'cd', 'inc']);
+  const a1 = R.int(1, 5), b1 = R.nz(-5, 5), c1 = R.int(-12, 12); if (gcd(gcd(a1, b1), c1 || a1) !== 1) throw 0;
+  let a2, b2, c2;
+  if (kind === 'ci') { a2 = R.int(1, 5) * R.pick([1, -1]); b2 = R.nz(-5, 5); c2 = R.int(-12, 12); if (a1 * b2 - a2 * b1 === 0) throw 0; }
+  else { const k = R.pick([2, 3, -1, -2, 4]); a2 = k * a1; b2 = k * b1; c2 = kind === 'cd' ? k * c1 : k * c1 + R.nz(-6, 6); }
+  const eq = (a, b, c) => R.chance(0.3) && b !== 0 && (c % b === 0) && (a % b === 0) ? `y = ${poly([[-a / b, 'x'], [c / b, '']])}` : `${poly([[a, 'x'], [b, 'y']])} = ${n(c)}`;
+  const ch = ['Consistent and independent (exactly one solution)', 'Consistent and dependent (infinitely many solutions)', 'Inconsistent (no solution)'];
+  const right = ch[{ ci: 0, cd: 1, inc: 2 }[kind]];
+  const s1 = red(-a1, b1), s2 = red(-a2, b2), i1 = red(c1, b1), i2 = red(c2, b2);
+  return { stem: `Classify the system.${sys([eq(a1, b1, c1), eq(a2, b2, c2)])}`, parts: [MC('', right, ch.filter(c => c !== right), { order: ch })],
+    sol: `<p>Write both in slope-intercept form:</p><p>y = ${slopeInt(s1[0], s1[1], 0).replace(/^0$/, '')}${i1[0] ? ' ' + ftm(i1[0], i1[1], '', false).trim() : ''} &nbsp; and &nbsp; y = ${slopeInt(s2[0], s2[1], 0).replace(/^0$/, '')}${i2[0] ? ' ' + ftm(i2[0], i2[1], '', false).trim() : ''}</p><p>${kind === 'ci' ? 'The slopes are different, so the lines cross at exactly one point: <b>consistent and independent</b>.' : kind === 'cd' ? 'Same slope and same y-intercept: it is the same line, so there are infinitely many solutions: <b>consistent and dependent</b>.' : 'Same slope but different y-intercepts: the lines are parallel and never meet: <b>inconsistent</b>.'}</p>` };
+};
+
 /* =====================================================================
    Saved progress (this browser only, no logins)
    ===================================================================== */
 const KEY = 'alg2-s1-review-v1';
-let D = { rating: {}, stats: {}, ch: 'all', tab: 'check' };
+let D = { rating: {}, stats: {}, tests: {}, ch: 'all', tab: 'check' };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') D = Object.assign(D, s); } catch (e) { /* storage blocked */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* ignore */ } };
 const LV = ['help', 'think', 'can'], LVNAME = { can: 'I can', think: 'I think I can', help: 'I need help' };
@@ -1534,6 +1610,65 @@ function genProblem(id) { for (let i = 0; i < 80; i++) { try { return G[id](); }
 /* =====================================================================
    Practice card (used by Practice, Mixed and Desmos tabs)
    ===================================================================== */
+
+/* =====================================================================
+   Shared answer widgets (used by practice cards and practice tests)
+   ===================================================================== */
+function keypad(p) {
+  const b = [['√', '√()', 'Insert square root', 1], ['π', 'π', 'Insert pi'], ['a/b', '()/()', 'Insert a fraction', 1], ['x²', '^2', 'Square'], ['xⁿ', '^', 'Exponent'], ['( )', '()', 'Parentheses', 1], ['−', '-', 'Minus']];
+  if (p.type === 'num' && (p.exact || Array.isArray(p.answer))) b.push(['±', '±', 'Plus or minus']);
+  if (p.type === 'num' && Array.isArray(p.answer)) b.push([',', ', ', 'Comma between answers']);
+  let h = b.map(([l, ins, al, back]) => `<button type="button" class="ins" data-ins="${ins}" data-back="${back || 0}" aria-label="${al}">${l}</button>`).join('');
+  if (p.noneLabel) h += `<button type="button" class="ins wide" data-set="${p.noneLabel}">${p.noneLabel}</button>`;
+  if (p.allowPrime) h += `<button type="button" class="ins wide" data-set="prime">prime</button>`;
+  return `<div class="kp">${h}</div>`;
+}
+function partBody(p, pid) {
+  const shortP = p.prompt && p.prompt.length <= 22 && p.type !== 'mc' && p.type !== 'graph';
+  let body;
+  if (p.type === 'mc') body = `<div class="choices" role="radiogroup">${p.choices.map((c, i) => `<label><input type="radio" name="${pid}" value="${i}"><span class="L">${'ABCD'[i]}</span><span>${c}</span></label>`).join('')}</div>`;
+  else if (p.type === 'graph') body = `<div class="gridhost" id="${pid}g"></div>`;
+  else {
+    const ph = p.type === 'eq' ? 'e.g. y = 2x − 3' : p.type === 'tuple' ? (p.answer.length === 3 ? 'e.g. (1, −2, 4)' : 'e.g. (3, −2)') : p.type === 'expr' ? (p.factored ? 'e.g. 3(x − 2)(x + 5)' : 'Your answer') : (Array.isArray(p.answer) ? 'Separate answers with commas' : 'Your answer');
+    body = `<div class="numrow">${shortP ? `<label for="${pid}" class="pre">${p.prompt}</label>` : ''}<input id="${pid}" class="mi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="${shortP ? p.prompt : 'Your answer'}"></div>${keypad(p)}<div class="prev" aria-hidden="true"></div>${p.note ? `<div class="note">${p.note}</div>` : ''}`;
+  }
+  return `${p.prompt && !shortP ? `<div class="pp">${p.prompt}</div>` : ''}${body}`;
+}
+/* sets up keypad/preview (or the grid); returns the grid controller for graph parts */
+function wirePart(p, pid, onEnter) {
+  const W = $(pid + 'w');
+  if (p.type === 'graph') return Grid($(pid + 'g'), p.spec);
+  if (p.type === 'mc') return null;
+  const inp = W.querySelector('input.mi'), prev = W.querySelector('.prev');
+  const upd = () => { const v = inp.value.trim(); if (!v || /^[a-z ]+$/i.test(v) && v.length > 3) { prev.innerHTML = ''; return; } try { const items = p.type === 'eq' ? [v] : splitTop(v.replace(/^\((.*)\)$/, p.type === 'tuple' ? '$1' : '($1)')); prev.innerHTML = '<span class="pl">Preview:</span> ' + (p.type === 'tuple' ? '(' : '') + items.map(it => p.type === 'eq' ? it.split('=').map(s => pr(parse(s))).join(' = ') : (/^[a-zA-Z]\s*=/.test(it) ? it.replace(/=.*/, '').trim() + ' = ' + pr(parse(it.replace(/^[^=]*=/, ''))) : pr(parse(it)))).join(', ') + (p.type === 'tuple' ? ')' : ''); } catch (e) { prev.innerHTML = '<span class="pl">Preview:</span> …'; } };
+  inp.addEventListener('input', upd);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onEnter && onEnter(); } });
+  W.querySelectorAll('.ins').forEach(b => b.addEventListener('click', () => {
+    if (inp.disabled) return;
+    if (b.dataset.set) { inp.value = b.dataset.set; upd(); inp.focus(); return; }
+    const a = inp.selectionStart ?? inp.value.length, z = inp.selectionEnd ?? inp.value.length, ins = b.dataset.ins, back = +b.dataset.back;
+    const sel = inp.value.slice(a, z);
+    let text = ins, caret;
+    if (sel && ins === '√()') { text = `√(${sel})`; caret = a + text.length; }
+    else if (sel && ins === '()/()') { text = `(${sel})/()`; caret = a + text.length - 1; }
+    else caret = a + ins.length - (ins === '()/()' ? 4 : back);
+    inp.value = inp.value.slice(0, a) + text + inp.value.slice(z); inp.focus(); inp.setSelectionRange(caret, caret); upd();
+  }));
+  return null;
+}
+/* grades one part from what is on screen: {ok} | {empty} | {incomplete} | {bad} | {soft} (+ sel for mc, note/msg) */
+function gradePart(p, pid, grid) {
+  const W = $(pid + 'w');
+  if (p.type === 'mc') { const sel = W.querySelector('input[type=radio]:checked'); if (!sel) return { empty: true }; return { ok: +sel.value === p.answer, sel }; }
+  if (p.type === 'graph') { if (grid.empty()) return { empty: true, incomplete: 'Graph it first.' }; return grid.check(); }
+  const v = W.querySelector('input.mi').value;
+  return p.type === 'num' ? checkNum(p, v) : p.type === 'expr' ? checkExpr(p, v) : p.type === 'eq' ? checkEq(p, v) : checkTuple(p, v);
+}
+function fillDesmosTools(dt, P, sid) {
+  dt.innerHTML = `<details><summary>How to do this in Desmos</summary>${DESMOS_TIPS[sid] || ''}</details><div class="actions">${P.data ? '<button type="button" class="btn plain sm copyb" title="Copies the data as two columns">Copy table data</button>' : ''}<a class="btn sm" href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos in a new tab ↗</a><span class="note copymsg" aria-live="polite"></span></div>`;
+  const cb = dt.querySelector('.copyb'); if (cb) cb.onclick = () => copyText(P.data.tsv, dt.querySelector('.copymsg'));
+}
+
 let CARDN = 0;
 function Card(host, cfg) {
   const id = 'k' + (++CARDN);
@@ -1561,8 +1696,7 @@ function Card(host, cfg) {
     const dt = q('.dtools');
     if (P.desmos) {
       dt.classList.remove('hidden');
-      dt.innerHTML = `<details><summary>How to do this in Desmos</summary>${DESMOS_TIPS[sid] || ''}</details><div class="actions">${P.data ? '<button type="button" class="btn plain sm copyb" title="Copies the data as two columns">Copy table data</button>' : ''}<a class="btn sm" href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos in a new tab ↗</a><span class="note copymsg" aria-live="polite"></span></div>`;
-      const cb = dt.querySelector('.copyb'); if (cb) cb.onclick = () => copyText(P.data.tsv, dt.querySelector('.copymsg'));
+      fillDesmosTools(dt, P, sid);
     } else { dt.classList.add('hidden'); dt.innerHTML = ''; }
     S.ps = P.parts.map(() => ({ tries: 0, done: false, first: null }));
     q('.partsw').innerHTML = P.parts.map((p, j) => partHTML(p, j)).join('');
@@ -1574,63 +1708,25 @@ function Card(host, cfg) {
     showScore();
     const f = q('.partsw input.mi'); if (f && cfg.autofocus !== false && host.offsetParent) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
   }
-  const KP = (p) => {
-    const b = [['√', '√()', 'Insert square root', 1], ['π', 'π', 'Insert pi'], ['a/b', '()/()', 'Insert a fraction', 1], ['x²', '^2', 'Square'], ['xⁿ', '^', 'Exponent'], ['( )', '()', 'Parentheses', 1], ['−', '-', 'Minus']];
-    if (p.type === 'num' && (p.exact || Array.isArray(p.answer))) b.push(['±', '±', 'Plus or minus']);
-    if (p.type === 'num' && Array.isArray(p.answer)) b.push([',', ', ', 'Comma between answers']);
-    let h = b.map(([l, ins, al, back]) => `<button type="button" class="ins" data-ins="${ins}" data-back="${back || 0}" aria-label="${al}">${l}</button>`).join('');
-    if (p.noneLabel) h += `<button type="button" class="ins wide" data-set="${p.noneLabel}">${p.noneLabel}</button>`;
-    if (p.allowPrime) h += `<button type="button" class="ins wide" data-set="prime">prime</button>`;
-    return `<div class="kp">${h}</div>`;
-  };
   function partHTML(p, j) {
-    const pid = id + 'p' + j; let body = '';
-    const shortP = p.prompt && p.prompt.length <= 22 && p.type !== 'mc' && p.type !== 'graph';
-    if (p.type === 'mc') body = `<div class="choices" role="radiogroup">${p.choices.map((c, i) => `<label><input type="radio" name="${pid}" value="${i}"><span class="L">${'ABCD'[i]}</span><span>${c}</span></label>`).join('')}</div>`;
-    else if (p.type === 'graph') body = `<div class="gridhost" id="${pid}g"></div>`;
-    else {
-      const ph = p.type === 'eq' ? 'e.g. y = 2x − 3' : p.type === 'tuple' ? (p.answer.length === 3 ? 'e.g. (1, −2, 4)' : 'e.g. (3, −2)') : p.type === 'expr' ? (p.factored ? 'e.g. 3(x − 2)(x + 5)' : 'Your answer') : (Array.isArray(p.answer) ? 'Separate answers with commas' : 'Your answer');
-      body = `<div class="numrow">${shortP ? `<label for="${pid}" class="pre">${p.prompt}</label>` : ''}<input id="${pid}" class="mi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="${shortP ? p.prompt : 'Your answer'}"></div>${KP(p)}<div class="prev" aria-hidden="true"></div>${p.note ? `<div class="note">${p.note}</div>` : ''}`;
-    }
-    return `<div class="part" id="${pid}w">${p.prompt && !shortP ? `<div class="pp">${p.prompt}</div>` : ''}${body}<div class="prow"><button type="button" class="btn sm chk">Check</button><div class="fb" role="status" aria-live="polite"></div></div></div>`;
+    const pid = id + 'p' + j;
+    return `<div class="part" id="${pid}w">${partBody(p, pid)}<div class="prow"><button type="button" class="btn sm chk">Check</button><div class="fb" role="status" aria-live="polite"></div></div></div>`;
   }
   function wire(p, j) {
-    const W = $(id + 'p' + j + 'w'), st = S.ps[j];
+    const pid = id + 'p' + j, W = $(pid + 'w'), st = S.ps[j];
     W.querySelector('.chk').onclick = () => check(j);
-    if (p.type === 'graph') { st.grid = Grid($(id + 'p' + j + 'g'), p.spec); return; }
-    if (p.type === 'mc') return;
-    const inp = W.querySelector('input.mi'), prev = W.querySelector('.prev');
-    const upd = () => { const v = inp.value.trim(); if (!v || /^[a-z ]+$/i.test(v) && v.length > 3) { prev.innerHTML = ''; return; } try { const items = p.type === 'eq' ? [v] : splitTop(v.replace(/^\((.*)\)$/, p.type === 'tuple' ? '$1' : '($1)')); prev.innerHTML = '<span class="pl">Preview:</span> ' + (p.type === 'tuple' ? '(' : '') + items.map(it => p.type === 'eq' ? it.split('=').map(s => pr(parse(s))).join(' = ') : (/^[a-zA-Z]\s*=/.test(it) ? it.replace(/=.*/, '').trim() + ' = ' + pr(parse(it.replace(/^[^=]*=/, ''))) : pr(parse(it)))).join(', ') + (p.type === 'tuple' ? ')' : ''); } catch (e) { prev.innerHTML = '<span class="pl">Preview:</span> …'; } };
-    inp.addEventListener('input', upd);
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(j); } });
-    W.querySelectorAll('.ins').forEach(b => b.addEventListener('click', () => {
-      if (inp.disabled) return;
-      if (b.dataset.set) { inp.value = b.dataset.set; upd(); inp.focus(); return; }
-      const a = inp.selectionStart ?? inp.value.length, z = inp.selectionEnd ?? inp.value.length, ins = b.dataset.ins, back = +b.dataset.back;
-      const sel = inp.value.slice(a, z);
-      let text = ins, caret;
-      if (sel && ins === '√()') { text = `√(${sel})`; caret = a + text.length; }
-      else if (sel && ins === '()/()') { text = `(${sel})/()`; caret = a + text.length - 1; }
-      else caret = a + ins.length - (ins === '()/()' ? 4 : back);
-      inp.value = inp.value.slice(0, a) + text + inp.value.slice(z); inp.focus(); inp.setSelectionRange(caret, caret); upd();
-    }));
+    st.grid = wirePart(p, pid, () => check(j));
   }
   const W = j => $(id + 'p' + j + 'w');
   function setFb(j, cls, html) { const e = W(j).querySelector('.fb'); e.className = 'fb ' + cls; e.innerHTML = html; }
   function check(j) {
     const p = S.prob.parts[j], st = S.ps[j]; if (st.done) return; let r;
-    if (p.type === 'mc') {
-      const sel = W(j).querySelector('input[type=radio]:checked'); if (!sel) { setFb(j, 'no', 'Choose an answer first.'); return; }
-      r = { ok: +sel.value === p.answer }; if (!r.ok) sel.closest('label').classList.add('wrong');
-    } else if (p.type === 'graph') {
-      r = st.grid.check(); if (r.incomplete) { setFb(j, 'warn', r.incomplete); return; }
-    } else {
-      const v = W(j).querySelector('input.mi').value;
-      r = p.type === 'num' ? checkNum(p, v) : p.type === 'expr' ? checkExpr(p, v) : p.type === 'eq' ? checkEq(p, v) : checkTuple(p, v);
-      if (r.empty) { setFb(j, 'warn', 'Type an answer first.'); return; }
-      if (r.bad) { setFb(j, 'warn', r.bad); return; }
-      if (r.soft) { setFb(j, 'warn', r.soft + ' (No penalty. Fix it and check again.)'); return; }
-    }
+    r = gradePart(p, id + 'p' + j, st.grid);
+    if (r.incomplete) { setFb(j, 'warn', r.incomplete); return; }
+    if (r.empty) { setFb(j, 'warn', p.type === 'mc' ? 'Choose an answer first.' : 'Type an answer first.'); return; }
+    if (r.bad) { setFb(j, 'warn', r.bad); return; }
+    if (r.soft) { setFb(j, 'warn', r.soft + ' (No penalty. Fix it and check again.)'); return; }
+    if (p.type === 'mc' && !r.ok) r.sel.closest('label').classList.add('wrong');
     st.tries++; if (st.first === null) st.first = !!r.ok;
     if (r.ok) { setFb(j, 'ok', st.tries === 1 ? 'Correct!' : 'Correct on the second try.'); if (p.type === 'graph') st.grid.lock(p.answerItems); finish(j); return; }
     const note = r.note || r.msg || '';
@@ -1677,13 +1773,13 @@ function renderChapbar() {
   b.innerHTML = CHAPTERS.map(c => `<button type="button" class="chap" data-ch="${c.id}" aria-pressed="${D.ch === c.id}"><b>${c.short}</b><span>${c.name}</span></button>`).join('') + `<button type="button" class="chap" data-ch="all" aria-pressed="${D.ch === 'all'}"><b>All</b><span>Whole exam</span></button>`;
   b.querySelectorAll('.chap').forEach(x => x.onclick = () => { D.ch = x.dataset.ch; save(); renderChapbar(); renderAll(); });
 }
-const TABS = [['check', '1. Topic checklist'], ['prac', '2. Practice a topic'], ['mix', '3. Mixed practice'], ['des', '4. Desmos lab']];
+const TABS = [['check', '1. Topic checklist'], ['prac', '2. Practice a topic'], ['mix', '3. Mixed practice'], ['des', '4. Desmos lab'], ['test', '5. Practice tests']];
 function renderTabs() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" class="tab" id="tab-${k}" aria-controls="p-${k}" aria-selected="${D.tab === k}">${l}</button>`).join('');
   $('tabs').querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.id.slice(4)));
   TABS.forEach(([k]) => $('p-' + k).classList.toggle('hidden', D.tab !== k));
 }
-function showTab(k) { D.tab = k; save(); renderTabs(); if (k === 'des') initDesmos(); if (k === 'mix' && !mixCard.S.prob) mixCard.next(); if (k === 'prac' && !pracCard.S.prob) pracCard.next(); if (k === 'check') renderChecklist(); }
+function showTab(k) { D.tab = k; save(); renderTabs(); if (k === 'des') initDesmos(); if (k === 'mix' && !mixCard.S.prob) mixCard.next(); if (k === 'prac' && !pracCard.S.prob) pracCard.next(); if (k === 'check') renderChecklist(); if (k === 'test') renderTestPicker(); }
 
 /* ---------- checklist ---------- */
 function statBadge(id) { const s = D.stats[id]; return s && s.a ? `<span class="badge" title="first-try correct / problems finished">${s.c}/${s.a} ✓</span>` : ''; }
@@ -1718,7 +1814,7 @@ let pracCard, mixCard, desCard;
 /* ---------- mixed practice ---------- */
 function mixPool() {
   const focus = document.querySelector('input[name=focus]:checked').value, dz = $('incDesmos').checked, gr = $('incGraph').checked;
-  let ss = SKILLS.filter(inScope).filter(s => (dz || !s.desmos) && (gr || !['c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2i', 'c2j', 'c3b', 'c5g'].includes(s.id)));
+  let ss = SKILLS.filter(inScope).filter(s => (dz || !s.desmos) && (gr || !['c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2i', 'c2j', 'c3b', 'c3e', 'c5g'].includes(s.id)));
   if (focus === 'help') ss = ss.filter(s => D.rating[s.id] === 'help');
   if (focus === 'think') ss = ss.filter(s => D.rating[s.id] === 'help' || D.rating[s.id] === 'think');
   return ss.map(s => [s.id, focus === 'weak' ? ({ help: 4, think: 2, can: 1 }[D.rating[s.id]] || 2) : 1]);
@@ -1756,6 +1852,99 @@ function init() {
   showTab(D.tab);
 }
 document.addEventListener('DOMContentLoaded', init);
+
+/* =====================================================================
+   Practice tests: semester exam + chapter tests (new numbers each time)
+   ===================================================================== */
+const TESTS = {
+  exam: { name: 'Semester 1 Practice Exam', short: 'Semester exam', desc: '50 questions · Chapters 1, 2, 3 and 5.0–5.6 · 5 Desmos questions',
+    bp: ['c1a', 'c1b', 'c1c', 'c1c', 'c1d', 'c1e', 'c1f', 'c1f', 'c1g', 'c1h',
+      'c2a', 'c2b', 'c2c', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2g', 'c2i', 'c2j', 'c2h',
+      'c3e', 'c3f', 'c3a', 'c3a', 'c3a', 'c3b', 'c3d', 'c3c',
+      'c5a', 'c5b', 'c5c', 'c5d', 'c5e', 'c5f', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5k', 'c5l', 'c5l', 'c5m', 'c5n', 'c5n', 'c5o'] },
+  ch2: { name: 'Chapter 2 Practice Test', short: 'Chapter 2 test', desc: '22 questions · Linear Relations and Functions · 2 Desmos questions',
+    bp: ['c2a', 'c2a', 'c2b', 'c2c', 'c2c', 'c2d', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2f', 'c2g', 'c2g', 'c2i', 'c2i', 'c2j', 'c2j', 'c2h', 'c2h'] },
+  ch3: { name: 'Chapter 3 Practice Test', short: 'Chapter 3 test', desc: '22 questions · Systems of Equations and Inequalities · 2 Desmos questions',
+    bp: ['c3e', 'c3e', 'c3e', 'c3f', 'c3f', 'c3f', 'c3a', 'c3a', 'c3a', 'c3a', 'c3a', 'c3a', 'c3b', 'c3b', 'c3b', 'c3b', 'c3d', 'c3d', 'c3d', 'c3d', 'c3c', 'c3c'] },
+  ch5: { name: 'Chapter 5 Practice Test', short: 'Chapter 5 test', desc: '24 questions · Factoring, Quadratics and Radicals (5.0–5.6) · 2 Desmos questions',
+    bp: ['c5a', 'c5a', 'c5b', 'c5b', 'c5c', 'c5c', 'c5d', 'c5d', 'c5e', 'c5f', 'c5f', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5k', 'c5k', 'c5l', 'c5l', 'c5m', 'c5m', 'c5n', 'c5o'] },
+};
+let TCUR = null, TN = 0;
+function renderTestPicker() {
+  D.tests = D.tests || {};
+  $('testPick').innerHTML = Object.entries(TESTS).map(([k, T]) => { const r = D.tests[k]; return `<button type="button" class="tpick${TCUR && TCUR.key === k ? ' on' : ''}" data-t="${k}"><b>${T.short}</b><span>${T.desc}</span>${r ? `<span class="tlast">Last: ${r.last.c}/${r.last.t} · Best: ${r.best}/${r.last.t}</span>` : ''}</button>`; }).join('');
+  $('testPick').querySelectorAll('[data-t]').forEach(b => b.onclick = () => startTest(b.dataset.t));
+}
+function startTest(key) {
+  const T = TESTS[key], tid = 't' + (++TN);
+  const main = T.bp.filter(id => !SK[id].desmos), dz = T.bp.filter(id => SK[id].desmos);
+  const qs = []; const seen = new Set();
+  for (const id of [...main, ...dz]) { let P = null; for (let i = 0; i < 12; i++) { P = genProblem(id); if (P && !seen.has(P.stem)) break; } seen.add(P.stem); qs.push({ id, P }); }
+  TCUR = { key, T, tid, qs, scored: false, warned: false };
+  let h = `<div class="thead"><h2>${T.name}</h2><p class="sub">${T.desc}. Answer every question, then click <b>Score my test</b> at the bottom. Like a real test, you get one try, and there are no hints until it is scored. Every new version has new numbers.</p><div id="${tid}sum"></div></div>`;
+  qs.forEach((q, i) => {
+    if (i === main.length && dz.length) h += `<div class="tpart"><b>Desmos section.</b> Use <a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Desmos in a new tab ↗</a> for questions ${main.length + 1}–${qs.length}.</div>`;
+    if (i === 0) h += `<div class="tpart"><b>Part 1.</b> Questions 1–${main.length}. Show your work on paper.</div>`;
+    const pid = `${tid}q${i}`;
+    h += `<div class="tq" id="${pid}"><div class="tqh"><span class="tnum">${i + 1}.</span><span class="tres"></span><span class="chip tchip hidden">${chName(SK[q.id].ch).short} · ${SK[q.id].sec} · ${SK[q.id].short}</span></div>
+      <div class="stem">${q.P.stem}</div>${q.P.fig || ''}${q.P.desmos ? `<div class="dtools" id="${pid}d"></div>` : ''}
+      ${q.P.parts.map((p, j) => `<div class="part" id="${pid}p${j}w">${partBody(p, `${pid}p${j}`)}<div class="prow"><div class="fb" role="status"></div></div></div>`).join('')}
+      <details class="tsol hidden"><summary>Worked solution</summary><div class="sol">${q.P.sol}</div><div class="vids"><b>Review this topic:</b> ${SK[q.id].hint}<ul>${SK[q.id].vids.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">▶ ${t}</a></li>`).join('')}</ul></div></details></div>`;
+  });
+  h += `<div class="actions tfoot"><button type="button" class="btn" id="${tid}go">Score my test</button><span class="note" id="${tid}warn" aria-live="polite"></span></div>`;
+  $('testBody').innerHTML = h;
+  qs.forEach((q, i) => {
+    const pid = `${tid}q${i}`;
+    q.ctl = q.P.parts.map((p, j) => wirePart(p, `${pid}p${j}`, null));
+    if (q.P.desmos) fillDesmosTools($(pid + 'd'), q.P, q.id);
+  });
+  $(tid + 'go').onclick = scoreTest;
+  renderTestPicker();
+  $('testBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function scoreTest() {
+  const C = TCUR; if (!C || C.scored) return;
+  const res = C.qs.map((q, i) => q.P.parts.map((p, j) => gradePart(p, `${C.tid}q${i}p${j}`, q.ctl[j])));
+  const unanswered = res.filter(rs => rs.every(r => r.empty)).length;
+  if (unanswered && !C.warned) { C.warned = true; $(C.tid + 'warn').textContent = `You left ${unanswered} question${unanswered > 1 ? 's' : ''} blank. Click again to score anyway.`; $(C.tid + 'go').textContent = 'Score anyway'; return; }
+  C.scored = true; let qOK = 0, pOK = 0, pT = 0; const byTopic = {};
+  C.qs.forEach((q, i) => {
+    const pid = `${C.tid}q${i}`, Q = $(pid); let all = true;
+    q.P.parts.forEach((p, j) => {
+      const r = res[i][j], W = $(`${pid}p${j}w`), fb = W.querySelector('.fb'); pT++;
+      const ok = !!r.ok && !r.soft && !r.bad && !r.empty && !r.incomplete;
+      if (ok) { pOK++; fb.className = 'fb ok'; fb.textContent = 'Correct'; }
+      else {
+        all = false;
+        const why = r.empty ? 'No answer.' : r.incomplete ? r.incomplete : r.soft ? r.soft.replace(' (No penalty. Fix it and check again.)', '') + ' On a test this is marked wrong.' : r.bad ? 'Could not read that answer.' : (r.note || r.msg || 'Not correct.');
+        fb.className = 'fb no';
+        fb.innerHTML = `${why} ${p.type === 'graph' ? 'The correct graph is shown in teal.' : p.type === 'mc' ? `The answer is <b>${'ABCD'[p.answer]}</b>.` : `Answer: <b>${p.show ?? p.answer}</b>`}`;
+        if (p.type === 'mc') { if (r.sel) r.sel.closest('label').classList.add('wrong'); W.querySelectorAll('.choices label')[p.answer].classList.add('right'); }
+      }
+      if (p.type === 'mc' && ok) W.querySelectorAll('.choices label')[p.answer].classList.add('right');
+      if (p.type === 'graph') q.ctl[j].lock(p.answerItems);
+      W.querySelectorAll('input,button.ins').forEach(e => e.disabled = true);
+    });
+    if (all) qOK++;
+    Q.classList.add(all ? 'tok' : 'tno'); Q.querySelector('.tres').textContent = all ? '✓' : '✗';
+    Q.querySelector('.tchip').classList.remove('hidden'); Q.querySelector('.tsol').classList.remove('hidden');
+    const b = byTopic[q.id] || (byTopic[q.id] = { c: 0, t: 0 }); b.t++; if (all) b.c++;
+    const s = D.stats[q.id] || { a: 0, c: 0 }; s.a++; if (all) s.c++; D.stats[q.id] = s;
+  });
+  const N = C.qs.length, pct = Math.round(100 * qOK / N);
+  const prev = D.tests[C.key]; D.tests[C.key] = { last: { c: qOK, t: N, d: Date.now() }, best: Math.max(qOK, prev ? prev.best : 0) }; save();
+  const rows = Object.entries(byTopic).sort((a, b) => (a[1].c / a[1].t) - (b[1].c / b[1].t));
+  const sumH = `<div class="tscore"><div class="big">${qOK} / ${N} questions correct (${pct}%)</div><div class="note">${pOK} of ${pT} answer parts correct. A question counts as correct only if every part is right.</div>
+    <h3>By topic (weakest first)</h3><table class="dt-table ttopics"><tr><th>Topic</th><th>Correct</th><th></th></tr>${rows.map(([id, r]) => `<tr class="${r.c === r.t ? 'good' : r.c === 0 ? 'bad' : ''}"><td style="text-align:left">${SK[id].sec} · ${SK[id].short}</td><td>${r.c}/${r.t}</td><td><button type="button" class="go" data-go="${id}">Practice</button></td></tr>`).join('')}</table>
+    <div class="actions"><button type="button" class="btn" data-new="1">Take a new version</button><span class="note">Scroll down to see each question marked ✓ or ✗, the correct answers, and worked solutions.</span></div></div>`;
+  $(C.tid + 'sum').innerHTML = sumH;
+  $(C.tid + 'go').disabled = true; $(C.tid + 'warn').textContent = `Scored: ${qOK} / ${N}. Scroll up for your topic breakdown.`;
+  const sumEl = $(C.tid + 'sum');
+  sumEl.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { $('topicSel').value = b.dataset.go; showTab('prac'); pracCard.next(); });
+  sumEl.querySelector('[data-new]').onclick = () => startTest(C.key);
+  renderTestPicker(); renderChecklist();
+  sumEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 </script>
 </body>

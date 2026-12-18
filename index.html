@@ -115,6 +115,7 @@ details{background:#f3f8fa;border-radius:8px;padding:6px 10px;margin-top:6px}det
 .gfig .sshd{fill:#2a7f8f;opacity:.2}.gfig .ashd{fill:#2a7f8f;opacity:.24}
 .gfig .shpt{fill:#fff;stroke:var(--teal);stroke-width:3}
 .gfig .adot{fill:var(--teal)}
+.gfig .scrv{fill:none;stroke:var(--navy);stroke-width:2;opacity:.75}
 .gfig.live{cursor:crosshair;border:1px solid var(--line);border-radius:8px}
 .gctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .gctl.small{font-size:.88rem}
@@ -142,6 +143,13 @@ details{background:#f3f8fa;border-radius:8px;padding:6px 10px;margin-top:6px}det
 .nline{display:block;width:100%;max-width:440px;height:auto;margin:8px auto}.nline .nlax{stroke:#333;stroke-width:1.4}.nline .nlah{fill:#333}.nline .nltk{stroke:#333;stroke-width:1}.nline .nltx{font-size:12px;text-anchor:middle;fill:#333}
 .nline .nls{stroke:var(--teal);stroke-width:5}.nline .nlarr{fill:var(--teal)}.nline .nlc{fill:var(--teal);stroke:var(--teal);stroke-width:2}.nline .nlo{fill:#fff;stroke:var(--teal);stroke-width:2.5}
 .choices .nline{margin:0}
+.mth{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:1.25rem;line-height:1.3}
+.mth i{font-style:italic}.mfr>span:first-child{padding:2px 6px 4px}.mfr>span:last-child{padding-top:4px}
+.mrad .ov{border-top:1.5px solid currentColor;padding:2px 2px 0 2px}
+.blankf{margin:10px 0 6px;overflow-x:auto;padding:4px 0}
+.bl{font:inherit;font-family:system-ui,sans-serif;font-size:1rem;width:3.2em;padding:3px 4px;border:2px solid #9aa6b2;border-radius:6px;text-align:center;margin:0 1px;background:#fff}
+.bl.good{border-color:var(--good);background:var(--good-l)}.bl.bad{border-color:var(--bad);background:var(--bad-l)}
+.part.locked{opacity:.55}.locknote{margin-top:4px}
 .foot{color:var(--muted);font-size:.82rem;margin:18px 0 6px;text-align:center}
 .foot a{color:var(--teal)}
 @media (max-width:760px){.dlay{grid-template-columns:1fr}.dlay .dside{position:static}.dlay .dzf{height:460px}}
@@ -562,6 +570,16 @@ function MC(prompt, correct, wrong, o = {}) {
 }
 const GRAPH = (prompt, spec, o = {}) => ({ type: 'graph', prompt, spec, ...o });
 
+/* fill-in-the-blank formula parts: vals = what the student typed in each blank */
+function checkBlanks(p, raw) {
+  if (raw.every(v => !v.trim())) return { empty: true };
+  const vals = [];
+  for (const v of raw) { if (!v.trim()) return { incomplete: 'Fill in every blank.' }; try { vals.push(ev(parse(v))); } catch (e) { return { bad: 'Type a number in each blank (like −3).' }; } }
+  for (const alt of p.alts) if (alt.every((a, i) => Math.abs(a - vals[i]) < 1e-9)) return { ok: true, marks: vals.map(() => true) };
+  const marks = vals.map((v, i) => Math.abs(v - p.answer[i]) < 1e-9);
+  return { ok: false, marks, note: 'Check a, b and c (write the equation in standard form first, and keep the signs).' };
+}
+
 /* =====================================================================
    Coordinate planes: static pictures and the interactive graphing grid
    ===================================================================== */
@@ -624,6 +642,7 @@ function svgPlane(win, items = [], o = {}) {
   for (const it of items) {
     if (it.fn) body += `<path class="${it.cls || 'crv'}" d="${fnPath(P, it.fn)}"/>`;
     if (it.param) body += `<path class="${it.cls || 'crv'}" d="${paramPath(P, it.param, it.t0, it.t1)}"/>`;
+    if (it.poly) body += `<path class="${it.cls || 'crv'}" d="${it.poly.map(([x, y], i) => (i ? 'L' : 'M') + P.X(x).toFixed(1) + ' ' + P.Y(y).toFixed(1)).join('')}"/>`;
     if (it.line) { const [x1, y1, x2, y2] = lineSeg(P, ...it.line); body += `<line class="${it.cls || 'crv'}${it.dash ? ' dsh' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
   }
   let top = '';
@@ -640,6 +659,26 @@ function hpOf(I) { return (I.op === '<' || I.op === '<=') ? [I.a, I.b, I.c] : [-
 const holds = (I, x, y) => { const v = I.a * x + I.b * y; return I.op === '<' ? v < I.c - 1e-9 : I.op === '<=' ? v <= I.c + 1e-9 : I.op === '>' ? v > I.c + 1e-9 : v >= I.c - 1e-9; };
 const strictOp = op => op === '<' || op === '>';
 
+/* curve through the student's own points: line (2+ pts), absolute value (3+ pts, joined in order), parabola (5+ pts, best fit) */
+function studentCurve(kind, pts) {
+  const xs = [...new Set(pts.map(p => p[0]))];
+  if (kind === 'line' && pts.length >= 2) { const [p1, p2] = pts; const a = p2[1] - p1[1], b = p1[0] - p2[0]; if (!a && !b) return null; return { line: [a, b, a * p1[0] + b * p1[1]], cls: 'scrv' }; }
+  if (kind === 'abs' && pts.length >= 3 && xs.length >= 3) {
+    const s = pts.slice().sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+    const ext = (A, B, X) => B[0] === A[0] ? null : [X, A[1] + (B[1] - A[1]) / (B[0] - A[0]) * (X - A[0])];
+    const L = ext(s[0], s[1], s[0][0] - 60), Rr = ext(s[s.length - 2], s[s.length - 1], s[s.length - 1][0] + 60);
+    return { poly: [...(L ? [L] : []), ...s, ...(Rr ? [Rr] : [])], cls: 'scrv' };
+  }
+  if (kind === 'quad' && pts.length >= 5 && xs.length >= 3) {
+    const S = k => pts.reduce((t, [x]) => t + x ** k, 0), T = k => pts.reduce((t, [x, y]) => t + x ** k * y, 0);
+    const M = [[S(4), S(3), S(2)], [S(3), S(2), S(1)], [S(2), S(1), pts.length]], v = [T(2), T(1), T(0)];
+    const d = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+    const D = d(M); if (Math.abs(D) < 1e-9) return null;
+    const [a, b, c] = [0, 1, 2].map(j => d(M.map((r, i) => r.map((x, k) => k === j ? v[i] : x))) / D);
+    return { fn: x => a * x * x + b * x + c, cls: 'scrv' };
+  }
+  return null;
+}
 /* ---------- interactive grid ---------- */
 function Grid(host, spec, onChange) {
   const win = spec.win || W10, P = plane(win);
@@ -657,7 +696,7 @@ function Grid(host, spec, onChange) {
   const svgHost = host.querySelector('.gsvg'), note = host.querySelector('.gnote');
   function setNote() {
     if (st.done) { note.textContent = ''; return; }
-    if (!ineq) note.textContent = `Click the grid to plot points (click a point again to remove it). Points plotted: ${st.pts.length}.`;
+    if (!ineq) note.textContent = `Click the grid to plot points (click a point again to remove it). Points plotted: ${st.pts.length}.${spec.kind === 'quad' ? (st.pts.length >= 5 ? ' The curve is drawn through your points; if it misses one, check that point.' : ' After 5 points, the parabola is drawn.') : ''}`;
     else if (sysm) note.textContent = `Click two points on line ${st.target + 1} (use the buttons above to switch lines).`;
     else note.textContent = st.target === 's' ? 'Click any point inside the region that should be shaded.' : `Click two points on ${nL > 1 ? 'boundary line ' + (st.target + 1) : 'the boundary line'}. Then choose solid or dashed.`;
   }
@@ -675,7 +714,7 @@ function Grid(host, spec, onChange) {
       });
       if (st.shade && hps.length) items.unshift({ shade: hps, cls: 'sshd' });
       if (st.shade) items.push({ pts: [st.shade], cls: 'shpt', r: 6 });
-    } else items.push({ pts: st.pts, cls: 'sp l0' });
+    } else { const sc = studentCurve(spec.kind, st.pts); if (sc) items.push(sc); items.push({ pts: st.pts, cls: 'sp l0' }); }
     svgHost.innerHTML = svgPlane(win, items, { aria: 'Graphing grid' });
     const svg = svgHost.querySelector('svg'); svg.classList.add('live');
     svg.addEventListener('click', ev => {
@@ -844,12 +883,15 @@ const SKILLS = [
   { id: 'c3e', ch: '3', sec: '3-1', short: 'Solve a system by graphing', text: 'I can solve a system of two equations by graphing both lines.',
     hint: 'Graph each line using two points (intercepts or slope and y-intercept); the solution is the point where the lines cross.',
     vids: [['Ex 1: Solve a System of Equations by Graphing', 'https://www.youtube.com/watch?v=uNuIxrHZTQs'], ['Ex 2: Solve a System of Equations by Graphing', 'https://www.youtube.com/watch?v=Lv832rXAQ5k'], ['Solving Systems of Equations by Graphing', 'https://www.youtube.com/watch?v=cauaqqwAWCE']] },
-  { id: 'c3f', ch: '3', sec: '3-1', short: 'Classify a system (CI, CD, I)', text: 'I can classify a system as consistent and independent, consistent and dependent, or inconsistent.',
-    hint: 'Compare slopes and y-intercepts: different slopes → one solution (CI); same slope and same intercept → same line (CD); same slope, different intercept → parallel, no solution (I).',
+  { id: 'c3f', ch: '3', sec: '3-1', short: 'Classify a system (CI, CD, I)', text: 'I can classify a system from its graph as consistent and independent, consistent and dependent, or inconsistent.',
+    hint: 'Look at the graph: lines that cross once → one solution (consistent and independent); the same line → infinitely many (consistent and dependent); parallel lines → no solution (inconsistent).',
     vids: [['Determine the Number of Solutions to a System of Linear Equations From a Graph', Y('ZolxtOjcEQY')], ['Solve a System by Graphing (Infinite Solutions, No Solution)', Y('2gLoRC2t-mc')], ['Ex: System of Equations Using Elimination (Infinite Solutions)', 'https://www.youtube.com/watch?v=NRxh9Q16Ulk']] },
-  { id: 'c3a', ch: '3', sec: '3-1', short: 'Solve a system (2 variables)', text: 'I can solve a system of two equations by substitution or elimination.',
-    hint: 'If one equation is already solved for a variable, substitute; otherwise multiply so one variable has opposite coefficients and add (eliminate).',
-    vids: [['Ex 1: Solve a System of Equations Using Substitution', 'https://www.youtube.com/watch?v=oUC931TcBuw'], ['Ex 1: Solve a System Using the Elimination Method', 'https://www.youtube.com/watch?v=M4IEmwcqR3c'], ['Ex 2: Solve a System Using the Elimination Method', 'https://www.youtube.com/watch?v=_liDhKops2w']] },
+  { id: 'c3a', ch: '3', sec: '3-1', short: 'Solve by substitution', text: 'I can solve a system of two equations by substitution.',
+    hint: 'Solve the equation where a variable has a coefficient of 1 for that variable, substitute that expression into the other equation, solve, then back-substitute.',
+    vids: [['Ex 1: Solve a System of Equations Using Substitution', 'https://www.youtube.com/watch?v=oUC931TcBuw'], ['Ex 2: Solve a System of Equations Using Substitution', 'https://www.youtube.com/watch?v=MIXL35YRzRw'], ['Solving Systems of Equations by Substitution', 'https://www.youtube.com/watch?v=HxhacvH49o8']] },
+  { id: 'c3g', ch: '3', sec: '3-1', short: 'Solve by elimination', text: 'I can solve a system of two equations by elimination.',
+    hint: 'Multiply one or both equations so one variable has opposite coefficients, add the equations to eliminate it, solve, then back-substitute.',
+    vids: [['Ex 1: Solve a System of Equations Using the Elimination Method', 'https://www.youtube.com/watch?v=M4IEmwcqR3c'], ['Ex 2: Solve a System of Equations Using the Elimination Method', 'https://www.youtube.com/watch?v=_liDhKops2w'], ['Ex 3: Solve a System of Equations Using the Elimination Method', 'https://www.youtube.com/watch?v=YY9FbDbYVXU']] },
   { id: 'c3b', ch: '3', sec: '3-2', short: 'Graph a system of inequalities', text: 'I can graph a system of linear inequalities and find the overlapping region.',
     hint: 'Graph each boundary line (dashed or solid) and shade each one; the solution is the region where the shadings overlap.',
     vids: [['Ex 1: Graph a System of Linear Inequalities', 'https://www.youtube.com/watch?v=ACTxJv1h2_c'], ['Ex 2: Graph a System of Linear Inequalities', 'https://www.youtube.com/watch?v=cclH2h1NurM'], ['Is an Ordered Pair a Solution to a System of Inequalities?', Y('o9hTFJEBcXs')]] },
@@ -1372,18 +1414,33 @@ G.c3c = () => {
 /* =====================================================================
    Chapter 3 (systems) and Chapter 5 (factoring, quadratics, radicals)
    ===================================================================== */
-G.c3a = () => {
+G.c3a = () => { // substitution: one variable has a coefficient of exactly 1
+  const X = R.int(-6, 6), Y = R.int(-6, 6), form = R.int(0, 2);
+  let e1, solveFor, expr, A2, B2;
+  if (form === 0) { const m = R.nz(-4, 4), b = Y - m * X; e1 = `y = ${poly([[m, 'x'], [b, '']])}`; solveFor = 'y'; expr = { x: m, k: b }; }
+  else if (form === 1) { const B = R.nz(-5, 5); if (B === 1) throw 0; const C = X + B * Y; e1 = `${poly([[1, 'x'], [B, 'y']])} = ${n(C)}`; solveFor = 'x'; expr = { y: -B, k: C }; }
+  else { const A = R.nz(-5, 5); if (A === 1) throw 0; const C = A * X + Y; e1 = `${poly([[A, 'x'], [1, 'y']])} = ${n(C)}`; solveFor = 'y'; expr = { x: -A, k: C }; }
+  A2 = R.nz(-6, 6); B2 = R.nz(-6, 6); if (Math.abs(A2) === 1 && Math.abs(B2) === 1) throw 0;
+  const C2 = A2 * X + B2 * Y;
+  // coefficient after substituting must be nonzero
+  const lead = solveFor === 'y' ? A2 + B2 * expr.x : A2 * expr.y + B2; if (lead === 0) throw 0;
+  const e2 = `${poly([[A2, 'x'], [B2, 'y']])} = ${n(C2)}`, rows = R.chance(0.5) ? [e1, e2] : [e2, e1];
+  const isol = solveFor === 'y' ? `y = ${poly([[expr.x, 'x'], [expr.k, '']])}` : `x = ${poly([[expr.y, 'y'], [expr.k, '']])}`;
+  const sub = solveFor === 'y' ? `${poly([[A2, 'x']])} ${B2 < 0 ? MI : '+'} ${Math.abs(B2) === 1 ? '' : Math.abs(B2)}(${poly([[expr.x, 'x'], [expr.k, '']])}) = ${n(C2)}` : `${A2 === 1 ? '' : A2 === -1 ? MI : n(A2)}(${poly([[expr.y, 'y'], [expr.k, '']])}) ${B2 < 0 ? MI : '+'} ${Math.abs(B2) === 1 ? '' : Math.abs(B2)}y = ${n(C2)}`;
+  const v1 = solveFor === 'y' ? 'x' : 'y', V1 = solveFor === 'y' ? X : Y, V2 = solveFor === 'y' ? Y : X;
+  const kconst = solveFor === 'y' ? B2 * expr.k : A2 * expr.k;
+  return { stem: `Solve the system by <b>substitution</b>.${sys(rows)}`, parts: [TUP('Solution (x, y):', [X, Y], ['x', 'y'])],
+    sol: `<p>${form === 0 ? `The equation ${e1} is already solved for y.` : `In ${e1}, ${solveFor} has a coefficient of 1, so solve for ${solveFor}: <b>${isol}</b>.`}</p><p>Substitute into ${e2}:</p><p>${sub}</p><p>${poly([[lead, v1], [kconst, '']])} = ${n(C2)} → ${n(lead)}${v1} = ${n(C2 - kconst)} → <b>${v1} = ${n(V1)}</b></p><p>Back-substitute: ${solveFor} = ${n(V2)}</p><p><b>${pt(X, Y)}</b></p>` };
+};
+G.c3g = () => { // elimination: no coefficient of 1 or -1
   const X = R.int(-6, 6), Y = R.int(-6, 6);
-  if (R.chance(0.45)) {
-    const m = R.nz(-4, 4), b = Y - m * X, A = R.int(1, 5), B = R.nz(-4, 4), C = A * X + B * Y; if (A + B * m === 0) throw 0;
-    return { stem: `Solve the system of equations.${sys([`y = ${poly([[m, 'x'], [b, '']])}`, `${poly([[A, 'x'], [B, 'y']])} = ${n(C)}`])}`, parts: [TUP('Solution (x, y):', [X, Y], ['x', 'y'])],
-      sol: `<p>The first equation is already solved for y, so substitute it into the second:</p><p>${A === 1 ? '' : A}x ${B < 0 ? MI : '+'} ${Math.abs(B) === 1 ? '' : Math.abs(B)}(${poly([[m, 'x'], [b, '']])}) = ${n(C)}</p><p>${poly([[A + B * m, 'x'], [B * b, '']])} = ${n(C)} → ${n(A + B * m)}x = ${n(C - B * b)} → x = ${n(X)}</p><p>y = ${n(m)}(${n(X)})${sg(b)} = ${n(Y)}</p><p><b>${pt(X, Y)}</b></p>` };
-  }
-  const a1 = R.nz(-6, 6), b1 = R.nz(-6, 6), a2 = R.nz(-6, 6), b2 = R.nz(-6, 6), d = a1 * b2 - a2 * b1; if (d === 0) throw 0;
+  const co = () => R.pick([2, 3, 4, 5, 6, -2, -3, -4, -5, -6]);
+  const a1 = co(), b1 = co(), a2 = co(), b2 = co(), d = a1 * b2 - a2 * b1; if (d === 0) throw 0;
   const c1 = a1 * X + b1 * Y, c2 = a2 * X + b2 * Y;
   const L = lcm(Math.abs(b1), Math.abs(b2)), k1 = L / b1, k2 = -L / b2;
-  return { stem: `Solve the system of equations.${sys([`${poly([[a1, 'x'], [b1, 'y']])} = ${n(c1)}`, `${poly([[a2, 'x'], [b2, 'y']])} = ${n(c2)}`])}`, parts: [TUP('Solution (x, y):', [X, Y], ['x', 'y'])],
-    sol: `<p>Eliminate y: multiply the first equation by ${n(k1)} and the second by ${n(k2)}.</p><p>${poly([[a1 * k1, 'x'], [b1 * k1, 'y']])} = ${n(c1 * k1)}<br>${poly([[a2 * k2, 'x'], [b2 * k2, 'y']])} = ${n(c2 * k2)}</p><p>Add: ${n(a1 * k1 + a2 * k2)}x = ${n(c1 * k1 + c2 * k2)} → x = ${n(X)}</p><p>Substitute into the first equation: ${n(a1)}(${n(X)}) ${b1 < 0 ? MI : '+'} ${Math.abs(b1)}y = ${n(c1)} → y = ${n(Y)}</p><p><b>${pt(X, Y)}</b></p>` };
+  if (Math.abs(k1) > 6 || Math.abs(k2) > 6) throw 0;
+  return { stem: `Solve the system by <b>elimination</b>.${sys([`${poly([[a1, 'x'], [b1, 'y']])} = ${n(c1)}`, `${poly([[a2, 'x'], [b2, 'y']])} = ${n(c2)}`])}`, parts: [TUP('Solution (x, y):', [X, Y], ['x', 'y'])],
+    sol: `<p>Eliminate y: multiply the first equation by ${n(k1)} and the second by ${n(k2)} so the y-terms are opposites.</p><p>${poly([[a1 * k1, 'x'], [b1 * k1, 'y']])} = ${n(c1 * k1)}<br>${poly([[a2 * k2, 'x'], [b2 * k2, 'y']])} = ${n(c2 * k2)}</p><p>Add: ${n(a1 * k1 + a2 * k2)}x = ${n(c1 * k1 + c2 * k2)} → <b>x = ${n(X)}</b></p><p>Substitute into the first equation: ${n(a1)}(${n(X)}) ${b1 < 0 ? MI : '+'} ${Math.abs(b1)}y = ${n(c1)} → <b>y = ${n(Y)}</b></p><p><b>${pt(X, Y)}</b></p>` };
 };
 G.c3b = () => {
   const slopes = [[-3, 1], [-2, 1], [-1, 1], [-1, 2], [1, 2], [1, 1], [2, 1], [3, 1]];
@@ -1540,8 +1597,8 @@ G.c5j = () => {
 };
 /* ---------------- radicals ---------------- */
 const SQF = [2, 3, 5, 6, 7, 10, 11];
-G.c5k = () => {
-  const v = R.int(0, 4), o = { simp: true, exact: true };
+G.c5k = (variant) => {
+  const v = variant === 'rat' ? 2 : variant === 'simp' ? R.pick([0, 1, 1, 3, 4]) : R.int(0, 4), o = { simp: true, exact: true };
   if (v === 0) { const k = R.int(2, 9), m = R.pick(SQF), N = k * k * m; return { stem: `Simplify: ${radH(1, N)}`, parts: [NUM('', k * Math.sqrt(m), { ...o, show: radT(k, m) })], sol: `<p>${N} = ${k * k} · ${m}, and ${k * k} is a perfect square.</p><p>${radH(1, N)} = ${radH(1, k * k)} · ${radH(1, m)} = <b>${radH(k, m)}</b></p>` }; }
   if (v === 1) { const c = R.int(2, 6), k = R.int(2, 6), m = R.pick(SQF), N = k * k * m; return { stem: `Simplify: ${c}${radH(1, N)}`, parts: [NUM('', c * k * Math.sqrt(m), { ...o, show: radT(c * k, m) })], sol: `<p>${radH(1, N)} = ${radH(k, m)}, so ${c}${radH(1, N)} = ${c} · ${k}${radH(1, m)} = <b>${radH(c * k, m)}</b></p>` }; }
   if (v === 2) {
@@ -1564,23 +1621,29 @@ function pickQuad(kind) {
   }
   throw 0;
 }
+/* fill-in-the-blank formula templates (typeset; inputs are numbered left to right) */
+const QF_T = `<span class="mth"><i>x</i> = <span class="fr mfr"><span>−(¤) ± <span class="mrad">√<span class="ov">(¤)<sup>2</sup> − 4(¤)(¤)</span></span></span><span>2(¤)</span></span></span>`;
+const DISC_T = `<span class="mth"><i>b</i><sup>2</sup> − 4<i>a</i><i>c</i> = (¤)<sup>2</sup> − 4(¤)(¤)</span>`;
+const fillT = (t, vals) => { let i = 0; return t.replace(/¤/g, () => `<b>${n(vals[i++])}</b>`); };
+const BLANKS = (prompt, tpl, vals, o = {}) => ({ type: 'blanks', prompt, tpl, answer: vals, alts: [vals, vals.map(v => -v)], show: fillT(tpl, vals), ...o });
 G.c5l = () => {
   const kind = R.pick(['irr', 'irr', 'irr', 'rat', 'rat', 'none']), { a, b, c, D } = pickQuad(kind), Q = qroots(a, b, c);
   const form = R.int(0, 2), eq = form === 0 ? `${poly([[a, 'x²'], [b, 'x'], [c, '']])} = 0` : form === 1 ? `${poly([[a, 'x²'], [b, 'x']])} = ${n(-c)}` : `${poly([[a, 'x²'], [c, '']])} = ${poly([[-b, 'x']])}`;
   if (form === 1 && b === 0 || form === 2 && b === 0) throw 0;
   return { stem: `Solve using the quadratic formula. Give exact answers. If there are no real solutions, say “No real solutions.”<div class="stemeq">${eq}</div>`,
-    parts: [NUM('x =', Q.vals, { exact: true, simp: true, noneLabel: 'No real solutions', show: Q.text })],
-    sol: `${form ? `<p>Standard form: ${poly([[a, 'x²'], [b, 'x'], [c, '']])} = 0, so a = ${n(a)}, b = ${n(b)}, c = ${n(c)}.</p>` : `<p>a = ${n(a)}, b = ${n(b)}, c = ${n(c)}</p>`}<p>x = ${frac(`−${par(b)} ± √(${par(b)}² − 4${par(a)}${par(c)})`, `2${par(a)}`)} = ${frac(`${n(-b)} ± √${n(D)}`, n(2 * a))}</p>` +
+    parts: [BLANKS('Step 1: Write the equation in standard form, then fill in the quadratic formula with a, b, and c.', QF_T, [b, b, a, c, a]),
+      NUM('Step 2: Solve. x =', Q.vals, { exact: true, simp: true, noneLabel: 'No real solutions', show: Q.text, lockUntil: 0 })],
+    sol: `${form ? `<p>Standard form: ${poly([[a, 'x²'], [b, 'x'], [c, '']])} = 0, so a = ${n(a)}, b = ${n(b)}, c = ${n(c)}.</p>` : `<p>a = ${n(a)}, b = ${n(b)}, c = ${n(c)}</p>`}<p>${fillT(QF_T, [b, b, a, c, a])}</p><p>${'<span class="mth"><i>x</i> = ' + frac(`${n(-b)} ± √<span class="ov">${n(D)}</span>`, n(2 * a)) + '</span>'}</p>` +
       (Q.none ? `<p>The number under the radical is negative, so there are <b>no real solutions</b>.</p>` : `<p>Simplify: <b>x = ${Q.html}</b></p>${!Q.rational ? `<p>(Use ${radH(1, D)} = ${radH(...sqf(D))}, then divide out any factor common to every term.)</p>` : ''}`) };
 };
 G.c5m = () => {
   const kind = R.pick(['irr', 'rat', 'one', 'none']), { a, b, c, D } = pickQuad(kind);
-  const ch = ['A. Two real, rational roots', 'B. Two real, irrational roots', 'C. One real, rational root', 'D. Two non-real roots'];
+  const ch = ['Two real, rational roots', 'Two real, irrational roots', 'One real, rational root', 'Two non-real roots'];
   const right = ch[{ rat: 0, irr: 1, one: 2, none: 3 }[kind]];
   const f = R.chance(0.5) ? `f(x) = ${poly([[a, 'x²'], [b, 'x'], [c, '']])}` : `${poly([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
   return { stem: `Calculate the discriminant, then describe the roots of ${f}.`,
-    parts: [NUM('a) D = b² − 4ac =', D), MC('b) Nature of the roots:', right, ch.filter(x => x !== right), { order: ch })],
-    sol: `<p>a = ${n(a)}, b = ${n(b)}, c = ${n(c)}</p><p>D = ${par(b)}² − 4${par(a)}${par(c)} = ${n(b * b)} ${4 * a * c < 0 ? '+ ' + n(-4 * a * c) : '− ' + n(4 * a * c)} = <b>${n(D)}</b></p><p>${D < 0 ? 'D is negative → <b>two non-real roots</b>.' : D === 0 ? 'D = 0 → <b>one real, rational root</b>.' : isSq(D) ? `D is positive and a perfect square (${Math.sqrt(D)}²) → <b>two real, rational roots</b>.` : 'D is positive but not a perfect square → <b>two real, irrational roots</b>.'}</p>` };
+    parts: [BLANKS('Step 1: Fill in the discriminant with a, b, and c.', DISC_T, [b, a, c]), NUM('Step 2: D =', D, { lockUntil: 0 }), MC('Step 3: Nature of the roots:', right, ch.filter(x => x !== right), { order: ch, lockUntil: 0 })],
+    sol: `<p>a = ${n(a)}, b = ${n(b)}, c = ${n(c)}</p><p>${fillT(DISC_T, [b, a, c])} = ${n(b * b)} ${4 * a * c < 0 ? '+ ' + n(-4 * a * c) : '− ' + n(4 * a * c)} = <b>${n(D)}</b></p><p>${D < 0 ? 'D is negative → <b>two non-real roots</b>.' : D === 0 ? 'D = 0 → <b>one real, rational root</b>.' : isSq(D) ? `D is positive and a perfect square (${Math.sqrt(D)}²) → <b>two real, rational roots</b>.` : 'D is positive but not a perfect square → <b>two real, irrational roots</b>.'}</p>` };
 };
 
 /* ---------------- 3-1 solve by graphing, classify systems ---------------- */
@@ -1603,16 +1666,17 @@ G.c3e = () => {
 };
 G.c3f = () => {
   const kind = R.pick(['ci', 'cd', 'inc']);
-  const a1 = R.int(1, 5), b1 = R.nz(-5, 5), c1 = R.int(-12, 12); if (gcd(gcd(a1, b1), c1 || a1) !== 1) throw 0;
-  let a2, b2, c2;
-  if (kind === 'ci') { a2 = R.int(1, 5) * R.pick([1, -1]); b2 = R.nz(-5, 5); c2 = R.int(-12, 12); if (a1 * b2 - a2 * b1 === 0) throw 0; }
-  else { const k = R.pick([2, 3, -1, -2, 4]); a2 = k * a1; b2 = k * b1; c2 = kind === 'cd' ? k * c1 : k * c1 + R.nz(-6, 6); }
-  const eq = (a, b, c) => R.chance(0.3) && b !== 0 && (c % b === 0) && (a % b === 0) ? `y = ${poly([[-a / b, 'x'], [c / b, '']])}` : `${poly([[a, 'x'], [b, 'y']])} = ${n(c)}`;
+  const sl = [[-3, 1], [-2, 1], [-1, 1], [-1, 2], [1, 2], [1, 1], [2, 1], [3, 1], [-2, 3], [2, 3], [0, 1]];
+  const [p1, q1] = R.pick(sl), b1 = R.int(-5, 5);
+  let p2 = p1, q2 = q1, b2 = b1;
+  if (kind === 'ci') { [p2, q2] = R.pick(sl); if (p2 * q1 === p1 * q2) throw 0; b2 = R.int(-5, 5); const xi = (b2 - b1) / (p1 / q1 - p2 / q2); if (Math.abs(xi) > 7 || Math.abs(p1 / q1 * xi + b1) > 7) throw 0; }
+  if (kind === 'inc') { b2 = b1 + R.pick([-6, -5, -4, -3, 3, 4, 5, 6]); if (Math.abs(b2) > 8) throw 0; }
+  const L1 = [-p1, q1, q1 * b1], L2 = [-p2, q2, q2 * b2];
+  const fig = svgPlane(W10, [{ line: L1, cls: 'crv' }, { line: L2, cls: 'ans2 dsh' }], { aria: 'graph of two lines' }) + `<div class="note" style="text-align:center">Line 1: solid &nbsp;·&nbsp; Line 2: dashed</div>`;
   const ch = ['Consistent and independent (exactly one solution)', 'Consistent and dependent (infinitely many solutions)', 'Inconsistent (no solution)'];
   const right = ch[{ ci: 0, cd: 1, inc: 2 }[kind]];
-  const s1 = red(-a1, b1), s2 = red(-a2, b2), i1 = red(c1, b1), i2 = red(c2, b2);
-  return { stem: `Classify the system.${sys([eq(a1, b1, c1), eq(a2, b2, c2)])}`, parts: [MC('', right, ch.filter(c => c !== right), { order: ch })],
-    sol: `<p>Write both in slope-intercept form:</p><p>y = ${slopeInt(s1[0], s1[1], 0).replace(/^0$/, '')}${i1[0] ? ' ' + ftm(i1[0], i1[1], '', false).trim() : ''} &nbsp; and &nbsp; y = ${slopeInt(s2[0], s2[1], 0).replace(/^0$/, '')}${i2[0] ? ' ' + ftm(i2[0], i2[1], '', false).trim() : ''}</p><p>${kind === 'ci' ? 'The slopes are different, so the lines cross at exactly one point: <b>consistent and independent</b>.' : kind === 'cd' ? 'Same slope and same y-intercept: it is the same line, so there are infinitely many solutions: <b>consistent and dependent</b>.' : 'Same slope but different y-intercepts: the lines are parallel and never meet: <b>inconsistent</b>.'}</p>` };
+  return { stem: 'Classify the system of equations shown in the graph.', fig, parts: [MC('', right, ch.filter(c => c !== right), { order: ch })],
+    sol: `<p>${kind === 'ci' ? 'The lines cross at exactly one point, so there is one solution: <b>consistent and independent</b>.' : kind === 'cd' ? 'The dashed line lies right on top of the solid line: they are the same line, so every point is a solution: <b>consistent and dependent</b>.' : 'The lines are parallel (same slope, different y-intercepts), so they never meet: <b>inconsistent</b> (no solution).'}</p>` };
 };
 
 /* =====================================================================
@@ -1747,7 +1811,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch
 const LV = ['help', 'think', 'can'], LVNAME = { can: 'I can', think: 'I think I can', help: 'I need help' };
 const chName = id => CHAPTERS.find(c => c.id === id);
 const inScope = s => D.ch === 'all' || s.ch === D.ch;
-function genProblem(id) { for (let i = 0; i < 80; i++) { try { return G[id](); } catch (e) { if (e !== 0) console.error(e); } } return null; }
+function genProblem(key) { const [id, v] = key.split(':'); for (let i = 0; i < 80; i++) { try { return G[id](v); } catch (e) { if (e !== 0) console.error(e); } } return null; }
 
 /* =====================================================================
    Practice card (used by Practice, Mixed and Desmos tabs)
@@ -1768,7 +1832,8 @@ function keypad(p) {
 function partBody(p, pid) {
   const shortP = p.prompt && p.prompt.length <= 22 && p.type !== 'mc' && p.type !== 'graph';
   let body;
-  if (p.type === 'mc') body = `<div class="choices" role="radiogroup">${p.choices.map((c, i) => `<label><input type="radio" name="${pid}" value="${i}"><span class="L">${'ABCD'[i]}</span><span>${c}</span></label>`).join('')}</div>`;
+  if (p.type === 'blanks') { let i = 0; body = `<div class="blankf">${p.tpl.replace(/¤/g, () => `<input class="bl" id="${pid}b${i++}" autocomplete="off" aria-label="blank ${i}" inputmode="text">`)}</div>`; }
+  else if (p.type === 'mc') body = `<div class="choices" role="radiogroup">${p.choices.map((c, i) => `<label><input type="radio" name="${pid}" value="${i}"><span class="L">${'ABCD'[i]}</span><span>${c}</span></label>`).join('')}</div>`;
   else if (p.type === 'graph') body = `<div class="gridhost" id="${pid}g"></div>`;
   else {
     const ph = p.type === 'eq' ? 'e.g. y = 2x − 3' : p.type === 'tuple' ? (p.answer.length === 3 ? 'e.g. (1, −2, 4)' : 'e.g. (3, −2)') : p.type === 'expr' ? (p.factored ? 'e.g. 3(x − 2)(x + 5)' : 'Your answer') : (Array.isArray(p.answer) ? 'Separate answers with commas' : 'Your answer');
@@ -1781,6 +1846,7 @@ function wirePart(p, pid, onEnter) {
   const W = $(pid + 'w');
   if (p.type === 'graph') return Grid($(pid + 'g'), p.spec);
   if (p.type === 'mc') return null;
+  if (p.type === 'blanks') { W.querySelectorAll('input.bl').forEach(b => b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onEnter && onEnter(); } })); return null; }
   const inp = W.querySelector('input.mi'), prev = W.querySelector('.prev');
   const upd = () => { const v = inp.value.trim(); if (!v || /^[a-z ]+$/i.test(v) && v.length > 3) { prev.innerHTML = ''; return; } try { const items = p.type === 'eq' ? [v] : splitTop(v.replace(/^\((.*)\)$/, p.type === 'tuple' ? '$1' : '($1)')); prev.innerHTML = '<span class="pl">Preview:</span> ' + (p.type === 'tuple' ? '(' : '') + items.map(it => p.type === 'eq' ? it.split('=').map(s => pr(parse(s))).join(' = ') : (/^[a-zA-Z]\s*=/.test(it) ? it.replace(/=.*/, '').trim() + ' = ' + pr(parse(it.replace(/^[^=]*=/, ''))) : pr(parse(it)))).join(', ') + (p.type === 'tuple' ? ')' : ''); } catch (e) { prev.innerHTML = '<span class="pl">Preview:</span> …'; } };
   inp.addEventListener('input', upd);
@@ -1803,9 +1869,12 @@ function gradePart(p, pid, grid) {
   const W = $(pid + 'w');
   if (p.type === 'mc') { const sel = W.querySelector('input[type=radio]:checked'); if (!sel) return { empty: true }; return { ok: +sel.value === p.answer, sel }; }
   if (p.type === 'graph') { if (grid.empty()) return { empty: true, incomplete: 'Graph it first.' }; return grid.check(); }
+  if (p.type === 'blanks') { const r = checkBlanks(p, [...W.querySelectorAll('input.bl')].map(i => i.value)); if (r.marks) W.querySelectorAll('input.bl').forEach((i, k) => { i.classList.toggle('good', r.marks[k]); i.classList.toggle('bad', !r.marks[k]); }); return r; }
   const v = W.querySelector('input.mi').value;
   return p.type === 'num' ? checkNum(p, v) : p.type === 'expr' ? checkExpr(p, v) : p.type === 'eq' ? checkEq(p, v) : checkTuple(p, v);
 }
+function fillBlanks(p, pid) { $(pid + 'w').querySelectorAll('input.bl').forEach((i, k) => { i.value = n(p.answer[k]); i.classList.remove('bad'); i.classList.add('good'); }); }
+function setLocked(pid, on) { const W = $(pid + 'w'); if (!W) return; W.classList.toggle('locked', on); W.querySelectorAll('input,button').forEach(e => e.disabled = on); const nt = W.querySelector('.locknote'); if (nt) nt.classList.toggle('hidden', !on); }
 function fillDesmosTools(dt, P, sid) {
   dt.innerHTML = `<details><summary>How to do this in Desmos</summary>${DESMOS_TIPS[sid] || ''}</details><div class="actions">${P.data ? '<button type="button" class="btn plain sm copyb" title="Copies the data as two columns">Copy table data</button>' : ''}<a class="btn sm" href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos in a new tab ↗</a><span class="note copymsg" aria-live="polite"></span></div>`;
   const cb = dt.querySelector('.copyb'); if (cb) cb.onclick = () => copyText(P.data.tsv, dt.querySelector('.copymsg'));
@@ -1852,12 +1921,13 @@ function Card(host, cfg) {
   }
   function partHTML(p, j) {
     const pid = id + 'p' + j;
-    return `<div class="part" id="${pid}w">${partBody(p, pid)}<div class="prow"><button type="button" class="btn sm chk">Check</button><div class="fb" role="status" aria-live="polite"></div></div></div>`;
+    return `<div class="part" id="${pid}w">${partBody(p, pid)}<div class="prow"><button type="button" class="btn sm chk">Check</button><div class="fb" role="status" aria-live="polite"></div></div>${p.lockUntil !== undefined ? '<div class="note locknote">🔒 Finish Step 1 correctly first.</div>' : ''}</div>`;
   }
   function wire(p, j) {
     const pid = id + 'p' + j, W = $(pid + 'w'), st = S.ps[j];
     W.querySelector('.chk').onclick = () => check(j);
     st.grid = wirePart(p, pid, () => check(j));
+    if (p.lockUntil !== undefined) setLocked(pid, true);
   }
   const W = j => $(id + 'p' + j + 'w');
   function setFb(j, cls, html) { const e = W(j).querySelector('.fb'); e.className = 'fb ' + cls; e.innerHTML = html; }
@@ -1879,12 +1949,14 @@ function Card(host, cfg) {
     const p = S.prob.parts[j], st = S.ps[j]; if (st.done) return; if (st.first === null) st.first = false;
     if (p.type === 'mc') { W(j).querySelectorAll('.choices label').forEach((l, i) => { if (i === p.answer) l.classList.add('right'); }); setFb(j, 'no', `${note ? note + ' ' : ''}The answer is <b>${'ABCD'[p.answer]}</b>.`); }
     else if (p.type === 'graph') { st.grid.lock(p.answerItems); setFb(j, 'no', `${note ? note + ' ' : ''}The correct graph is shown in teal.`); }
+    else if (p.type === 'blanks') { fillBlanks(p, id + 'p' + j); setFb(j, 'no', 'The correct values are filled in. Use them for the next step.'); }
     else setFb(j, 'no', `Answer: <b>${p.show ?? p.answer}</b>`);
     finish(j);
   }
   function finish(j) {
     const st = S.ps[j]; st.done = true; W(j).querySelector('.chk').disabled = true;
     W(j).querySelectorAll('input,button.ins').forEach(e => e.disabled = true);
+    S.prob.parts.forEach((q, k) => { if (q.lockUntil === j && !S.ps[k].done) setLocked(id + 'p' + k, false); });
     if (S.ps.every(s => s.done)) allDone();
   }
   function allDone() {
@@ -2002,16 +2074,17 @@ const TESTS = {
   exam: { name: 'Semester 1 Practice Exam', short: 'Semester exam', desc: '50 questions · Chapters 1, 2, 3 and 5.0–5.6 · 5 Desmos questions',
     bp: ['c1a', 'c1b', 'c1c', 'c1d', 'c1e', 'c1f', 'c1g', 'c1h', 'c1i', 'c1j',
       'c2a', 'c2b', 'c2c', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2g', 'c2i', 'c2j', 'c2h',
-      'c3e', 'c3f', 'c3a', 'c3a', 'c3a', 'c3b', 'c3d', 'c3c',
+      'c3e', 'c3f', 'c3a', 'c3a', 'c3g', 'c3b', 'c3d', 'c3c',
       'c5a', 'c5b', 'c5c', 'c5d', 'c5e', 'c5f', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5k', 'c5l', 'c5l', 'c5m', 'c5n', 'c5n', 'c5o'] },
   ch1: { name: 'Chapter 1 Practice Test', short: 'Chapter 1 test', desc: '22 questions · Equations and Inequalities · no Desmos',
     bp: ['c1a', 'c1a', 'c1b', 'c1b', 'c1b', 'c1d', 'c1c', 'c1c', 'c1c', 'c1f', 'c1f', 'c1i', 'c1i', 'c1g', 'c1h', 'c1e', 'c1j', 'c1j', 'c1k', 'c1l', 'c1l', 'c1l'] },
   ch2: { name: 'Chapter 2 Practice Test', short: 'Chapter 2 test', desc: '22 questions · Linear Relations and Functions · 2 Desmos questions',
     bp: ['c2a', 'c2a', 'c2b', 'c2c', 'c2c', 'c2d', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2f', 'c2g', 'c2g', 'c2i', 'c2i', 'c2j', 'c2j', 'c2h', 'c2h'] },
   ch3: { name: 'Chapter 3 Practice Test', short: 'Chapter 3 test', desc: '22 questions · Systems of Equations and Inequalities · 2 Desmos questions',
-    bp: ['c3e', 'c3e', 'c3e', 'c3f', 'c3f', 'c3f', 'c3a', 'c3a', 'c3a', 'c3a', 'c3a', 'c3a', 'c3b', 'c3b', 'c3b', 'c3b', 'c3d', 'c3d', 'c3d', 'c3d', 'c3c', 'c3c'] },
-  ch5: { name: 'Chapter 5 Practice Test', short: 'Chapter 5 test', desc: '24 questions · Factoring, Quadratics and Radicals (5.0–5.6) · 2 Desmos questions',
-    bp: ['c5a', 'c5a', 'c5b', 'c5b', 'c5c', 'c5c', 'c5d', 'c5d', 'c5e', 'c5f', 'c5f', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5k', 'c5k', 'c5l', 'c5l', 'c5m', 'c5m', 'c5n', 'c5o'] },
+    bp: ['c3e', 'c3e', 'c3e', 'c3f', 'c3f', 'c3f', 'c3a', 'c3a', 'c3a', 'c3g', 'c3g', 'c3g', 'c3b', 'c3b', 'c3b', 'c3b', 'c3d', 'c3d', 'c3d', 'c3d', 'c3c', 'c3c'] },
+  ch5: { name: 'Chapter 5 Practice Test', short: 'Chapter 5 test', desc: '30 questions · Factoring, Quadratics and Radicals (5.0–5.6) · 2 Desmos questions',
+    bp: ['c5a', 'c5a', 'c5b', 'c5b', 'c5c', 'c5c', 'c5d', 'c5d', 'c5e', 'c5f', 'c5f', 'c5g', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5j', 'c5j',
+      'c5k:simp', 'c5k:simp', 'c5k:simp', 'c5k:simp', 'c5k:rat', 'c5l', 'c5l', 'c5m', 'c5m', 'c5n', 'c5o'] },
 };
 let TCUR = null, TN = 0;
 function renderTestPicker() {
@@ -2021,9 +2094,10 @@ function renderTestPicker() {
 }
 function startTest(key) {
   const T = TESTS[key], tid = 't' + (++TN);
-  const main = T.bp.filter(id => !SK[id].desmos), dz = T.bp.filter(id => SK[id].desmos);
+  const sk = k => SK[k.split(':')[0]];
+  const main = T.bp.filter(id => !sk(id).desmos), dz = T.bp.filter(id => sk(id).desmos);
   const qs = []; const seen = new Set();
-  for (const id of [...main, ...dz]) { let P = null; for (let i = 0; i < 12; i++) { P = genProblem(id); if (P && !seen.has(P.stem)) break; } seen.add(P.stem); qs.push({ id, P }); }
+  for (const key of [...main, ...dz]) { let P = null; for (let i = 0; i < 12; i++) { P = genProblem(key); if (P && !seen.has(P.stem)) break; } seen.add(P.stem); qs.push({ id: key.split(':')[0], P }); }
   TCUR = { key, T, tid, qs, scored: false, warned: false };
   let h = `<div class="thead"><h2>${T.name}</h2><p class="sub">${T.desc}. Answer every question, then click <b>Score my test</b> at the bottom. Like a real test, you get one try, and there are no hints until it is scored. Every new version has new numbers.</p><div id="${tid}sum"></div></div>`;
   qs.forEach((q, i) => {
@@ -2062,7 +2136,7 @@ function scoreTest() {
         all = false;
         const why = r.empty ? 'No answer.' : r.incomplete ? r.incomplete : r.soft ? r.soft.replace(' (No penalty. Fix it and check again.)', '') + ' On a test this is marked wrong.' : r.bad ? 'Could not read that answer.' : (r.note || r.msg || 'Not correct.');
         fb.className = 'fb no';
-        fb.innerHTML = `${why} ${p.type === 'graph' ? 'The correct graph is shown in teal.' : p.type === 'mc' ? `The answer is <b>${'ABCD'[p.answer]}</b>.` : `Answer: <b>${p.show ?? p.answer}</b>`}`;
+        fb.innerHTML = `${why} ${p.type === 'graph' ? 'The correct graph is shown in teal.' : p.type === 'mc' ? `The answer is <b>${'ABCD'[p.answer]}</b>.` : p.type === 'blanks' ? `Correct: ${p.show}` : `Answer: <b>${p.show ?? p.answer}</b>`}`;
         if (p.type === 'mc') { if (r.sel) r.sel.closest('label').classList.add('wrong'); W.querySelectorAll('.choices label')[p.answer].classList.add('right'); }
       }
       if (p.type === 'mc' && ok) W.querySelectorAll('.choices label')[p.answer].classList.add('right');

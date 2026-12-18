@@ -139,6 +139,9 @@ details{background:#f3f8fa;border-radius:8px;padding:6px 10px;margin-top:6px}det
 .tscore h3{margin:12px 0 0;font-size:1rem;color:var(--navy)}
 .ttopics{margin:6px 0;width:100%;max-width:560px}.ttopics tr.good td{background:var(--good-l)}.ttopics tr.bad td{background:var(--bad-l)}
 .tfoot{margin:16px 0 4px}
+.nline{display:block;width:100%;max-width:440px;height:auto;margin:8px auto}.nline .nlax{stroke:#333;stroke-width:1.4}.nline .nlah{fill:#333}.nline .nltk{stroke:#333;stroke-width:1}.nline .nltx{font-size:12px;text-anchor:middle;fill:#333}
+.nline .nls{stroke:var(--teal);stroke-width:5}.nline .nlarr{fill:var(--teal)}.nline .nlc{fill:var(--teal);stroke:var(--teal);stroke-width:2}.nline .nlo{fill:#fff;stroke:var(--teal);stroke-width:2.5}
+.choices .nline{margin:0}
 .foot{color:var(--muted);font-size:.82rem;margin:18px 0 6px;text-align:center}
 .foot a{color:var(--teal)}
 @media (max-width:760px){.dlay{grid-template-columns:1fr}.dlay .dside{position:static}.dlay .dzf{height:460px}}
@@ -785,6 +788,18 @@ const SKILLS = [
   { id: 'c1h', ch: '1', sec: '1-6', short: 'Absolute value inequalities', text: 'I can solve absolute value inequalities.',
     hint: '“Less than” becomes an “and” sandwich (−k < inside < k); “greater than” becomes an “or” (inside < −k or inside > k).',
     vids: [['Absolute Value Inequalities', 'https://www.youtube.com/watch?v=qmCQ92IpmMw'], ['Ex 2: Solve and Graph Absolute Value Inequalities', 'https://www.youtube.com/watch?v=d-hUviSkmqE'], ['Ex 4: Absolute Value Inequalities (Isolate First)', 'https://www.youtube.com/watch?v=5jRUuiMUxWQ']] },
+  { id: 'c1i', ch: '1', sec: '1-5', short: 'Solve linear inequalities', text: 'I can solve a linear inequality, flipping the sign when I multiply or divide by a negative.',
+    hint: 'Solve it like an equation, but flip the inequality sign whenever you multiply or divide both sides by a negative number.',
+    vids: [['Ex: Solve a Two Step Linear Inequality (Variable Left)', 'https://www.youtube.com/watch?v=RB9wvIogoEM'], ['Ex: Solve a Linear Inequality in One Variable (ax+b<cx+d) Reverse', Y('Qmv5vXcbcuc')], ['Ex: Solve a Linear Inequality Requiring Multiple Steps (Parentheses)', 'https://www.youtube.com/watch?v=vjZ3rQFVkh8']] },
+  { id: 'c1j', ch: '1', sec: '1-3/1-5', short: 'Solve word problems', text: 'I can write and solve an equation or inequality to answer a word problem.',
+    hint: 'Name the unknown with a letter, write each quantity in terms of it, set up the equation or inequality, solve, and check that your answer makes sense (whole tickets, whole games).',
+    vids: [['Solve a Ticket Value Problem Using an Equation in One Variable', Y('o9vquGrhsBI')], ['Application: Write and Solve a Multiple Step Equation: Tickets', Y('mzkqSJLpGPo')], ['Linear Inequalities in One Variable Application Problems', Y('7r7TxTc9SPU')]] },
+  { id: 'c1k', ch: '1', sec: '1-4/1-6', short: 'Write absolute value models', text: 'I can write an absolute value equation or inequality to describe a situation.',
+    hint: 'Use |variable − middle value| compared to the allowed distance: “exactly” → =, “less than” → <, “within” or “at most” → ≤.',
+    vids: [['Introduction to Absolute Value Equations and Inequalities', Y('LdbQkxqEl7c')], ['Absolute Value Inequalities', 'https://www.youtube.com/watch?v=qmCQ92IpmMw'], ['Ex: Determine Solutions to Absolute Value Inequalities', Y('WxhlTIRZ0oo')]] },
+  { id: 'c1l', ch: '1', sec: '1-5/1-6', short: 'Interval notation and graphs', text: 'I can move between inequalities, number-line graphs, and interval notation.',
+    hint: 'Closed circle = included = [ ] = ≤ or ≥; open circle = not included = ( ) = < or >; ∞ always gets a parenthesis, and ∪ joins two pieces.',
+    vids: [['Interval Notation', 'https://www.youtube.com/watch?v=hqg85P0ZMZ4'], ['Intervals: Given the Graph of an Interval, State as an Inequality and Using Interval Notation', Y('9_aICcELvfg')], ['Given Interval Notation, Graph and Give Inequality', Y('lkhILNEPbfk')]] },
   // ---------- Chapter 2 ----------
   { id: 'c2a', ch: '2', sec: '2-1', short: 'Domain, range, function?', text: 'I can state the domain and range of a relation and tell whether it is a function.',
     hint: 'Domain = the x-values, range = the y-values; it is a function only if no x-value is paired with two different y-values.',
@@ -927,6 +942,11 @@ G.c1a = () => {
     const c = R.pick(ds), val = num / c;
     return { stem: `Evaluate ${frac('a² − b', 'c')} if a = ${n(a)}, b = ${n(b)}, and c = ${n(c)}.`, parts: [NUM('', val)],
       sol: `<p>${frac(`(${n(a)})² − (${n(b)})`, `${par(c)}`)} = ${frac(`${n(a * a)}${sg(-b)}`, n(c))} = ${frac(n(num), n(c))} = <b>${n(val)}</b></p><p>Remember: a negative number squared is positive, and subtracting a negative is adding.</p>` };
+  }
+  if (R.chance(0.4)) {
+    const k = R.pick([-2, -3, 2, 3, 4]), x = R.int(-9, 9), y = R.nz(-6, 6), z = R.nz(-5, 5), inside = x - y * z, val = k * Math.abs(inside);
+    return { stem: `Evaluate ${n(k)}|x − yz| if x = ${n(x)}, y = ${n(y)}, and z = ${n(z)}.`, parts: [NUM('', val)],
+      sol: `<p>${n(k)}|${n(x)} − (${n(y)})(${n(z)})| = ${n(k)}|${n(x)}${sg(-y * z)}| = ${n(k)}|${n(inside)}| = ${n(k)}(${Math.abs(inside)}) = <b>${n(val)}</b></p><p>Work inside the absolute value bars first; the absolute value is never negative, but the ${n(k)} in front can make the answer negative.</p>` };
   }
   const x = R.nz(-4, 4), y = R.nz(-5, 5), k = R.int(2, 4), val = x ** 3 - k * x * y + y * y;
   return { stem: `Evaluate x³ − ${k}xy + y² if x = ${n(x)} and y = ${n(y)}.`, parts: [NUM('', val)],
@@ -1596,6 +1616,128 @@ G.c3f = () => {
 };
 
 /* =====================================================================
+   Chapter 1 additions: inequalities, word problems, absolute value
+   models, interval notation / number lines
+   ===================================================================== */
+/* number line picture: pieces = [{a, b, ca, cb}] where a/b may be ±Infinity, ca/cb 'o' (open) or 'c' (closed) */
+function numberLine(lo, hi, pieces) {
+  const W = 440, Hh = 64, m = 22, X = v => m + (v - lo) * (W - 2 * m) / (hi - lo), yy = 26;
+  let s = `<line class="nlax" x1="4" y1="${yy}" x2="${W - 4}" y2="${yy}"/><polygon class="nlah" points="${W - 4},${yy} ${W - 12},${yy - 5} ${W - 12},${yy + 5}"/><polygon class="nlah" points="4,${yy} 12,${yy - 5} 12,${yy + 5}"/>`;
+  const st = hi - lo > 16 ? 2 : 1;
+  for (let v = Math.ceil(lo); v <= hi; v++) { s += `<line class="nltk" x1="${X(v)}" y1="${yy - 5}" x2="${X(v)}" y2="${yy + 5}"/>`; if (v % st === 0) s += `<text class="nltx" x="${X(v)}" y="${yy + 21}">${n(v)}</text>`; }
+  for (const p of pieces) {
+    const xa = p.a === -Infinity ? 6 : X(p.a), xb = p.b === Infinity ? W - 6 : X(p.b);
+    s += `<line class="nls" x1="${xa}" y1="${yy}" x2="${xb}" y2="${yy}"/>`;
+    if (p.a === -Infinity) s += `<polygon class="nlarr" points="2,${yy} 13,${yy - 7} 13,${yy + 7}"/>`;
+    if (p.b === Infinity) s += `<polygon class="nlarr" points="${W - 2},${yy} ${W - 13},${yy - 7} ${W - 13},${yy + 7}"/>`;
+  }
+  for (const p of pieces) { if (p.a !== -Infinity) s += `<circle class="${p.ca === 'c' ? 'nlc' : 'nlo'}" cx="${X(p.a)}" cy="${yy}" r="6"/>`; if (p.b !== Infinity) s += `<circle class="${p.cb === 'c' ? 'nlc' : 'nlo'}" cx="${X(p.b)}" cy="${yy}" r="6"/>`; }
+  return `<svg class="nline" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="number line graph">${s}</svg>`;
+}
+const INF = '∞';
+const ivT = p => `${p.a === -Infinity ? '(−' + INF : (p.ca === 'c' ? '[' : '(') + n(p.a)}, ${p.b === Infinity ? INF + ')' : n(p.b) + (p.cb === 'c' ? ']' : ')')}`;
+const ivsT = ps => ps.map(ivT).join(' ∪ ');
+const ineqOf = p => p.a === -Infinity ? `x ${p.cb === 'c' ? '≤' : '&lt;'} ${n(p.b)}` : p.b === Infinity ? `x ${p.ca === 'c' ? '≥' : '&gt;'} ${n(p.a)}` : `${n(p.a)} ${p.ca === 'c' ? '≤' : '&lt;'} x ${p.cb === 'c' ? '≤' : '&lt;'} ${n(p.b)}`;
+const ineqsOf = ps => ps.map(ineqOf).join(' or ');
+const flipC = c => c === 'c' ? 'o' : 'c';
+function nlWindow(ps) { const v = ps.flatMap(p => [p.a, p.b]).filter(isFinite); const c = Math.round((Math.min(...v) + Math.max(...v)) / 2); return [c - 8, c + 8]; }
+
+/* ---------------- 1-5 linear inequalities ---------------- */
+G.c1i = () => {
+  const x0 = R.int(-9, 9), v = R.int(0, 2); let stem, steps, op, neg;
+  if (v === 0) { // a − b x (op) c   → divide by −b: flip
+    const a = R.int(-9, 12), b = R.int(2, 6); op = R.pick(['<', '<=', '>', '>=']); const c = a - b * x0; neg = true;
+    stem = `${n(a)} − ${b}x ${sym(op)} ${n(c)}`;
+    steps = `<p>${a >= 0 ? 'Subtract ' + a : 'Add ' + n(-a)} from both sides: −${b}x ${sym(op)} ${n(c - a)}</p><p>Divide by −${b} and <b>flip the sign</b>: x ${sym(flipOp(op))} ${n(x0)}</p>`;
+  } else if (v === 1) { // a x + b (op) c x + d
+    const a = R.int(-6, 7), c = R.int(-6, 7); if (a === c) throw 0; const b = R.int(-9, 9), d = (a - c) * x0 + b; op = R.pick(['<', '<=', '>', '>=']); neg = a - c < 0;
+    stem = `${poly([[a, 'x'], [b, '']])} ${sym(op)} ${poly([[c, 'x'], [d, '']])}`;
+    steps = `<p>Get x on one side: ${n(a - c)}x ${sym(op)} ${n(d - b)}</p><p>Divide by ${n(a - c)}${neg ? ' and <b>flip the sign</b> (dividing by a negative)' : ''}: x ${sym(neg ? flipOp(op) : op)} ${n(x0)}</p>`;
+  } else { // k(x + p) (op) q
+    const k = R.pick([2, 3, 4, 5, -2, -3, -4]), p = R.nz(-6, 6), q = k * (x0 + p); op = R.pick(['<', '<=', '>', '>=']); neg = k < 0;
+    stem = `${n(k)}(${inner(1, 'x', p)}) ${sym(op)} ${n(q)}`;
+    steps = `<p>Divide both sides by ${n(k)}${neg ? ' and <b>flip the sign</b>' : ''}: ${inner(1, 'x', p)} ${sym(neg ? flipOp(op) : op)} ${n(x0 + p)}</p><p>${p > 0 ? 'Subtract ' + p : 'Add ' + n(-p)}: x ${sym(neg ? flipOp(op) : op)} ${n(x0)}</p>`;
+  }
+  const fop = neg ? flipOp(op) : op;
+  const right = `x ${symT(fop)} ${n(x0)}`;
+  const wrong = [`x ${symT(neg ? op : flipOp(op))} ${n(x0)}`, `x ${symT(fop)} ${n(-x0 || 1)}`, `x ${symT(neg ? op : flipOp(op))} ${n(-x0 || -1)}`, `x ${symT(strictOp(fop) ? (fop === '<' ? '<=' : '>=') : (fop === '<=' ? '<' : '>'))} ${n(x0)}`];
+  const pc = (fop === '<' || fop === '<=') ? { a: -Infinity, b: x0, cb: strictOp(fop) ? 'o' : 'c' } : { a: x0, b: Infinity, ca: strictOp(fop) ? 'o' : 'c' };
+  return { stem: `Solve: ${stem}`, parts: [MC('', right, wrong)],
+    sol: steps + `<p><b>${right}</b> &nbsp; Graph: ${strictOp(fop) ? 'open' : 'closed'} circle at ${n(x0)}, shade ${fop[0] === '<' ? 'left' : 'right'}.</p>${numberLine(x0 - 8, x0 + 8, [pc])}` };
+};
+/* ---------------- 1-3 / 1-5 word problems ---------------- */
+G.c1j = () => {
+  const v = R.int(0, 2);
+  if (v === 0) {
+    const ch = R.pick([7.5, 8, 9.5, 12, 15, 17.5]), ad = ch + R.pick([4, 5, 6.5, 7, 8]), k = R.int(3, 10), x = R.int(3, 14), T = ch * (x + k) + ad * x;
+    const name = R.pick(['Lana', 'Frank', 'Maya', 'Diego']); const money = v => '$' + (Number.isInteger(v) ? v : v.toFixed(2));
+    return { stem: `${name} ordered concert tickets that cost ${money(ch)} for children and ${money(ad)} for adults. ${name} ordered ${k} more children’s tickets than adults’ tickets. The total bill was ${money(T)}. How many children’s tickets were ordered?`,
+      parts: [NUM('Children’s tickets:', x + k)],
+      sol: `<p>Let a = number of adult tickets. Then children’s tickets = a + ${k}.</p><p>${ch}(a + ${k}) + ${ad}a = ${T}</p><p>${ch}a + ${ch * k} + ${ad}a = ${T} → ${ch + ad}a = ${T - ch * k} → a = ${x}</p><p>Children’s tickets: ${x} + ${k} = <b>${x + k}</b></p>` };
+  }
+  if (v === 1) {
+    const Gm = R.pick([162, 82, 60, 30, 40]), pct = R.pick([40, 45, 50, 55, 60]), W = R.int(Math.round(Gm * 0.2), Math.round(Gm * 0.45)), L = R.int(Math.round(Gm * 0.2), Math.round(Gm * 0.45));
+    const left = Gm - W - L; const need = Math.ceil(pct * Gm / 100 - 1e-9) - W; if (left < 2 || need < 1 || need > left || (pct * Gm) % 100 === 0) throw 0;
+    const team = R.pick(['The Twins', 'The Lakers', 'The Sharks', 'The Wildcats']);
+    return { stem: `${team} play ${Gm} games in a season. So far, they have won ${W} and lost ${L}. To win at least ${pct}% of ALL games, how many more games must they win? (Give a whole number.)`,
+      parts: [NUM('Games:', need)],
+      sol: `<p>Let w = more games won. Total wins must be at least ${pct}% of ${Gm}:</p><p>${W} + w ≥ ${pct / 100}(${Gm}) = ${+(pct * Gm / 100).toFixed(2)}</p><p>w ≥ ${+(pct * Gm / 100 - W).toFixed(2)}. Games are whole numbers, so round <b>up</b>: <b>${need}</b> more wins.</p>` };
+  }
+  const f = R.pick([3, 4, 5, 6]), h = R.pick([1, 2, 3]), r = R.pick([1.5, 2, 2.5, 3]), B = f + r * R.int(2, 6) + R.pick([0, 0.5, 1]);
+  const extra = Math.floor((B - f) / r + 1e-9), tot = h + extra;
+  return { stem: `A parking garage charges $${f} for the first ${h} hour${h > 1 ? 's' : ''} and $${r.toFixed(2)} for each additional hour (parts of an hour are not counted). You have $${B.toFixed(2)} to spend on parking. What is the greatest number of hours you can park?`,
+    parts: [NUM('Hours:', tot)],
+    sol: `<p>Let a = additional hours after the first ${h}: ${f} + ${r}a ≤ ${B}</p><p>${r}a ≤ ${+(B - f).toFixed(2)} → a ≤ ${+((B - f) / r).toFixed(3)}, so a = ${extra} (whole hours).</p><p>Total: ${h} + ${extra} = <b>${tot} hours</b></p>` };
+};
+/* ---------------- 1-4 / 1-6 absolute value models ---------------- */
+const ABSCTX = [
+  { t: (c, d) => `To make cocoa powder, cocoa beans are roasted. The ideal roasting temperature is ${c}°F plus or minus ${d}°F. Write an absolute value <b>equation</b> for the extreme (lowest and highest) temperatures, t.`, v: 't', op: '=', c: [280, 350], d: [10, 30] },
+  { t: (c, d) => `Identical twins generally differ by less than ${d} pounds in body weight. Kim weighs ${c} pounds. Write an absolute value inequality for her twin Kathy’s weight, w.`, v: 'w', op: '<', c: [110, 170], d: [3, 8] },
+  { t: (c, d) => `A machine cuts bolts that should be ${c} mm long. A bolt is acceptable if its length is within ${d} mm of that, inclusive. Write an absolute value inequality for the acceptable lengths, L.`, v: 'L', op: '<=', c: [40, 90], d: [1, 4] },
+  { t: (c, d) => `A thermostat is set to ${c}°F. The room temperature stays within ${d}°F of the setting (inclusive). Write an absolute value inequality for the room temperature, t.`, v: 't', op: '<=', c: [64, 74], d: [2, 4] },
+  { t: (c, d) => `A survey says ${c}% of students support a new schedule, with a margin of error of ${d} percentage points. Write an absolute value inequality for the actual percent, p, inclusive.`, v: 'p', op: '<=', c: [40, 70], d: [3, 5] },
+];
+G.c1k = () => {
+  const C = R.pick(ABSCTX), c = R.int(...C.c), d = R.int(...C.d), v = C.v, opS = C.op === '=' ? '=' : symT(C.op);
+  const right = `|${v} − ${c}| ${opS} ${d}`;
+  const other = C.op === '=' ? '≤' : C.op === '<' ? '&gt;' : '≥';
+  const wrong = [`|${v} − ${d}| ${opS} ${c}`, `|${v} + ${c}| ${opS} ${d}`, `|${v} − ${c}| ${other} ${d}`, `${v} − ${c} ${opS} ${d}`];
+  const lo = c - d, hi = c + d;
+  return { stem: C.t(c, d), parts: [MC('', right, wrong)],
+    sol: `<p>Absolute value measures distance: |${v} − ${c}| is how far ${v} is from ${c}.</p><p>The distance must be ${C.op === '=' ? 'exactly' : C.op === '<' ? 'less than' : 'at most'} ${d}: <b>${right}</b></p><p>${C.op === '=' ? `Solutions: ${v} = ${lo} or ${v} = ${hi} (the extremes).` : `This means ${lo} ${C.op === '<' ? '&lt;' : '≤'} ${v} ${C.op === '<' ? '&lt;' : '≤'} ${hi}.`}</p>` };
+};
+/* ---------------- 1-5 / 1-6 interval notation and number lines ---------------- */
+function randPieces() {
+  const t = R.int(0, 4), a = R.int(-6, 5), b = a + R.int(2, 7), c = () => R.pick(['o', 'c']);
+  if (t === 0) return [{ a, b, ca: c(), cb: c() }];
+  if (t === 1) return [{ a: -Infinity, b: a, cb: c() }];
+  if (t === 2) return [{ a, b: Infinity, ca: c() }];
+  return [{ a: -Infinity, b: a, cb: c() }, { a: b, b: Infinity, ca: c() }];
+}
+function variants(ps) { // wrong but similar interval sets
+  const out = [];
+  out.push(ps.map(p => ({ ...p, ca: p.ca && flipC(p.ca), cb: p.cb && flipC(p.cb) })));
+  if (ps.length === 1 && isFinite(ps[0].a) && isFinite(ps[0].b)) { out.push([{ ...ps[0], cb: flipC(ps[0].cb) }], [{ a: -Infinity, b: ps[0].a, cb: flipC(ps[0].ca) }, { a: ps[0].b, b: Infinity, ca: flipC(ps[0].cb) }]); }
+  else if (ps.length === 1) { const p = ps[0]; out.push(p.a === -Infinity ? [{ a: p.b, b: Infinity, ca: p.cb }] : [{ a: -Infinity, b: p.a, cb: p.ca }], p.a === -Infinity ? [{ a: p.b, b: Infinity, ca: flipC(p.cb) }] : [{ a: -Infinity, b: p.a, cb: flipC(p.ca) }]); }
+  else { out.push([{ a: ps[0].b, b: ps[1].a, ca: flipC(ps[0].cb), cb: flipC(ps[1].ca) }], [{ ...ps[0], cb: flipC(ps[0].cb) }, ps[1]]); }
+  out.push(ps.map(p => ({ ...p, a: isFinite(p.a) ? p.a + 1 : p.a, b: isFinite(p.b) ? p.b + 1 : p.b })));
+  return out;
+}
+G.c1l = () => {
+  const ps = randPieces(), v = R.int(0, 2), [lo, hi] = nlWindow(ps);
+  if (v === 0) {
+    return { stem: `Write the interval as an inequality: <span class="stemeq">${ivsT(ps)}</span>`, parts: [MC('', ineqsOf(ps), variants(ps).map(ineqsOf))],
+      sol: `<p>A square bracket [ ] means the endpoint <b>is included</b> (≤ or ≥, closed circle); a parenthesis ( ) means it is <b>not included</b> (&lt; or &gt;, open circle). ∞ always gets a parenthesis.</p><p><b>${ineqsOf(ps)}</b></p>${numberLine(lo, hi, ps)}` };
+  }
+  if (v === 1) {
+    return { stem: 'Write the interval notation for the graph.', fig: numberLine(lo, hi, ps), parts: [MC('', ivsT(ps), variants(ps).map(ivsT))],
+      sol: `<p>Closed (filled) circle → square bracket [ ]. Open circle → parenthesis ( ). An arrow means the graph keeps going to −∞ or ∞.${ps.length > 1 ? ' Two separate pieces are joined with ∪ (union).' : ''}</p><p><b>${ivsT(ps)}</b></p>` };
+  }
+  return { stem: `Write the inequality in interval notation: <span class="stemeq">${ineqsOf(ps)}</span>`, parts: [MC('', ivsT(ps), variants(ps).map(ivsT))],
+    sol: `<p>≤ or ≥ → square bracket (included); &lt; or &gt; → parenthesis (not included). Always use a parenthesis next to ∞.</p>${numberLine(lo, hi, ps)}<p><b>${ivsT(ps)}</b></p>` };
+};
+
+/* =====================================================================
    Saved progress (this browser only, no logins)
    ===================================================================== */
 const KEY = 'alg2-s1-review-v1';
@@ -1858,10 +2000,12 @@ document.addEventListener('DOMContentLoaded', init);
    ===================================================================== */
 const TESTS = {
   exam: { name: 'Semester 1 Practice Exam', short: 'Semester exam', desc: '50 questions · Chapters 1, 2, 3 and 5.0–5.6 · 5 Desmos questions',
-    bp: ['c1a', 'c1b', 'c1c', 'c1c', 'c1d', 'c1e', 'c1f', 'c1f', 'c1g', 'c1h',
+    bp: ['c1a', 'c1b', 'c1c', 'c1d', 'c1e', 'c1f', 'c1g', 'c1h', 'c1i', 'c1j',
       'c2a', 'c2b', 'c2c', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2g', 'c2i', 'c2j', 'c2h',
       'c3e', 'c3f', 'c3a', 'c3a', 'c3a', 'c3b', 'c3d', 'c3c',
       'c5a', 'c5b', 'c5c', 'c5d', 'c5e', 'c5f', 'c5g', 'c5h', 'c5i', 'c5j', 'c5j', 'c5k', 'c5l', 'c5l', 'c5m', 'c5n', 'c5n', 'c5o'] },
+  ch1: { name: 'Chapter 1 Practice Test', short: 'Chapter 1 test', desc: '22 questions · Equations and Inequalities · no Desmos',
+    bp: ['c1a', 'c1a', 'c1b', 'c1b', 'c1b', 'c1d', 'c1c', 'c1c', 'c1c', 'c1f', 'c1f', 'c1i', 'c1i', 'c1g', 'c1h', 'c1e', 'c1j', 'c1j', 'c1k', 'c1l', 'c1l', 'c1l'] },
   ch2: { name: 'Chapter 2 Practice Test', short: 'Chapter 2 test', desc: '22 questions · Linear Relations and Functions · 2 Desmos questions',
     bp: ['c2a', 'c2a', 'c2b', 'c2c', 'c2c', 'c2d', 'c2d', 'c2e1', 'c2e2', 'c2e3', 'c2e4', 'c2f', 'c2f', 'c2f', 'c2g', 'c2g', 'c2i', 'c2i', 'c2j', 'c2j', 'c2h', 'c2h'] },
   ch3: { name: 'Chapter 3 Practice Test', short: 'Chapter 3 test', desc: '22 questions · Systems of Equations and Inequalities · 2 Desmos questions',
